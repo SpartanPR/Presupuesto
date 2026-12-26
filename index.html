@@ -656,6 +656,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     </div>
   </div>
 
+  <button id="inboxBanner" type="button" hidden style="width:100%;margin-bottom:16px;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:var(--card-bg);color:var(--gold);font:700 14px var(--body);cursor:pointer;"></button>
+
   <div class="toggle-pill-wrap" style="display:flex;background:var(--card-bg);border:1px solid var(--card-border);border-radius:22px;padding:4px;margin-bottom:16px;">
     <button id="btnPeriodWeekly" type="button" class="period-toggle-btn" style="flex:1;padding:10px;border:none;border-radius:18px;font-family:var(--body);font-size:12px;font-weight:600;letter-spacing:.03em;cursor:pointer;background:var(--ledger-dk);color:var(--gold);">Semanal</button>
     <button id="btnPeriodMonthly" type="button" class="period-toggle-btn" style="flex:1;padding:10px;border:none;border-radius:18px;font-family:var(--body);font-size:12px;font-weight:600;letter-spacing:.03em;cursor:pointer;background:transparent;color:var(--muted);">Mensual</button>
@@ -769,6 +771,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
   <button id="btnGoToChecklist" type="button" style="width:100%;margin-bottom:12px;font-family:var(--body);font-size:13px;font-weight:600;letter-spacing:.03em;padding:14px;border:1px solid var(--gold);border-radius:2px;background:transparent;color:var(--gold);cursor:pointer;">✅ Checklist de Pagos →</button>
 
+  <button id="btnGoToPlan" type="button" style="width:100%;margin-bottom:12px;font-family:var(--body);font-size:13px;font-weight:600;letter-spacing:.03em;padding:14px;border:1px solid var(--gold);border-radius:2px;background:transparent;color:var(--gold);cursor:pointer;">💳 Plan de deudas y cobros →</button>
+
   <button id="btnGoToHistorial" type="button" style="width:100%;margin-bottom:20px;font-family:var(--body);font-size:13px;font-weight:600;letter-spacing:.03em;padding:14px;border:1px solid var(--line);border-radius:2px;background:transparent;color:var(--muted);cursor:pointer;">📜 Historial de Meses →</button>
 
   <div class="card" id="syncCard">
@@ -777,6 +781,29 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       <span class="stamp" id="syncStamp" style="font-size:10px;padding:5px 9px;">SIN CONECTAR</span>
     </div>
     <div style="padding:12px 16px;" id="syncBody"></div>
+  </div>
+
+  <div class="card" id="inboxCard">
+    <div class="card-head">
+      <h2>Bandeja de recibos</h2>
+      <span class="stamp" id="inboxStamp" style="font-size:10px;padding:5px 9px;">SIN CONFIGURAR</span>
+    </div>
+    <div style="padding:12px 16px;">
+      <p id="inboxMsg" style="font-size:13px;color:var(--muted);margin:0 0 10px;">Los recibos que llegan a tu correo se preparan aquí. Nada entra al presupuesto hasta que toques Aplicar.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button id="btnInboxReview" type="button" style="flex:1;border:none;border-radius:12px;padding:10px;font:700 14px var(--body);background:var(--gold);color:var(--on-accent);cursor:pointer;">Revisar</button>
+        <button id="btnInboxFetch" type="button" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;font:600 14px var(--body);background:transparent;color:var(--ink);cursor:pointer;">Buscar ahora</button>
+      </div>
+      <details id="inboxSettings">
+        <summary style="font-size:13px;color:var(--muted);cursor:pointer;padding:10px 0;">Configurar (solo en este teléfono)</summary>
+        <form id="formInbox" style="display:flex;flex-direction:column;gap:8px;">
+          <input type="url" name="url" placeholder="Enlace que termina en /exec" autocomplete="off" aria-label="Enlace de la bandeja" style="font:500 14px var(--body);padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);">
+          <input type="password" name="key" placeholder="Clave" autocomplete="off" aria-label="Clave de la bandeja" style="font:500 14px var(--body);padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);">
+          <button type="submit" style="border:none;border-radius:12px;padding:10px;font:700 14px var(--body);background:var(--btn2);color:var(--ink);cursor:pointer;">Guardar</button>
+          <p style="font-size:12px;color:var(--muted);margin:0;">El enlace y la clave no se comparten ni salen en el respaldo. Déjalos vacíos para apagar la bandeja.</p>
+        </form>
+      </details>
+    </div>
   </div>
 
   <div class="card" id="commitmentCard">
@@ -819,6 +846,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         <option value="Esposa">Esposa</option>
         <option value="Otro">Otro</option>
       </select>
+      <select name="receivedBy" aria-label="Quién lo recibió"><option value="Yo">Lo recibí: Yo</option><option value="Esposa">Lo recibió: Esposa</option><option value="Compartido">Recibido: Compartido</option></select>
       <input type="number" name="amount" placeholder="$" step="0.01" min="0" required>
       <select name="frequency" class="freq-select">
         <option value="monthly">Cada mes</option>
@@ -834,6 +862,9 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         <option value="5" selected>Viernes</option>
         <option value="6">Sábado</option>
       </select>
+      <label class="anchor-field" style="display:none;flex:1 1 100%;font-size:12px;color:var(--muted);">Una fecha en que cobraste (para contar cada 14 días)
+        <input type="date" name="anchorDate" style="width:100%;margin-top:4px;">
+      </label>
       <input type="number" name="payDayMonth" class="payday-month" placeholder="Día del mes (1-31)" min="1" max="31" style="display:none;">
       <label class="checkbox-row" style="flex:1 1 100%;">
         <input type="checkbox" name="requiresConfirmation">
@@ -871,6 +902,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         <option value="Esposa">Esposa</option>
         <option value="Otro">Otro</option>
       </select>
+      <select name="receivedBy" aria-label="Quién lo recibió"><option value="Yo">Lo recibí: Yo</option><option value="Esposa">Lo recibió: Esposa</option><option value="Compartido">Recibido: Compartido</option></select>
       <input type="number" name="amount" placeholder="$" step="0.01" min="0" required>
       <input type="date" name="date" class="date-input">
       <button type="submit">+ Añadir</button>
@@ -935,6 +967,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       <input type="text" name="name" placeholder="Ej. Netflix, gym, préstamo..." required>
       <input type="text" name="category" list="categoryList" placeholder="Categoría (ej. Gasolina)" required>
       <input type="number" name="amount" placeholder="$" step="0.01" min="0" required>
+      <select name="paidBy" aria-label="Quién lo paga"><option value="Yo">Lo pago: Yo</option><option value="Esposa">Lo paga: Esposa</option><option value="Compartido">Pago: Compartido</option></select>
       <select name="frequency" class="freq-select">
         <option value="once">Solo una vez (no recurrente)</option>
         <option value="monthly" selected>Cada mes</option>
@@ -965,6 +998,9 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         <option value="5" selected>Viernes</option>
         <option value="6">Sábado</option>
       </select>
+      <label class="anchor-field" style="display:none;flex:1 1 100%;font-size:12px;color:var(--muted);">Una fecha en que pagaste (para contar cada 14 días)
+        <input type="date" name="anchorDate" style="width:100%;margin-top:4px;">
+      </label>
       <input type="number" name="payDayMonth" class="payday-month" placeholder="Día del mes (1-31)" min="1" max="31" style="display:none;">
       <input type="date" name="onceDate" class="once-date date-input" style="display:none;">
       <label class="checkbox-row" style="flex:1 1 100%;">
@@ -1027,6 +1063,19 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
 </div>
 
+<div id="planView" style="display:none;">
+
+  <button id="btnBackFromPlan" type="button" style="width:100%;margin-bottom:16px;font-family:var(--body);font-size:12.5px;font-weight:600;padding:11px;border:1px solid var(--line);border-radius:2px;background:var(--surface);color:var(--ink);cursor:pointer;">← Volver al Dashboard</button>
+
+  <div style="margin-bottom:14px;">
+    <p style="font-family:var(--body);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 4px;">Libro de Cuentas</p>
+    <h1 style="font-size:26px;margin:0;">Plan de deudas y cobros</h1>
+  </div>
+
+  <div id="finanzasPlus"></div>
+
+</div>
+
 
 </main>
 
@@ -1069,6 +1118,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   </div>
 </div>
 
+<script src="./sync-merge.js"></script>
 <script>
   const STORAGE_KEY = 'presupuesto-familiar-data';
   const SYNC_ID_KEY = 'presupuesto-sync-id';
@@ -1078,71 +1128,50 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const label = document.getElementById('lastSyncLabel');
     if(label) label.textContent = new Date().toLocaleTimeString('es', {hour:'2-digit', minute:'2-digit'});
   }
-  let data = { incomes: [], expenses: [], subscriptions: [], recurringIncomes: [], budget: null, categoryBudgets: {}, savingGoal: 0, transfers: [] };
+  let data = SyncMerge.emptyDoc();
+  // Fechas del teléfono (hora de Puerto Rico), no UTC: después de las 8 pm "hoy" sigue siendo hoy.
+  const localYmd = SyncMerge.ymd, localYm = SyncMerge.ym;
   let saveTimeout = null;
-  let currentMonth = new Date().toISOString().slice(0,7); // "YYYY-MM"
+  let currentMonth = localYm();
+  let lastRealMonth = currentMonth; // "YYYY-MM"
   let dashboardPeriod = 'weekly'; // 'weekly' | 'monthly'
   let checklistPeriod = 'monthly'; // 'weekly' | 'monthly'
   let syncId = null;
-  try{ syncId = localStorage.getItem(SYNC_ID_KEY) || null; }catch(e){ syncId = null; }
+  try{ syncId = SyncMerge.cleanCode(localStorage.getItem(SYNC_ID_KEY)) || null; }catch(e){ syncId = null; }
+
+  const syncer = SyncMerge.createClient({
+    key: STORAGE_KEY,
+    getId: () => syncId,
+    getData: () => data,
+    save: () => saveLocalOnly(),
+    lastSync: () => { try{ return Number(localStorage.getItem(LAST_SYNC_KEY)) || 0; }catch(e){ return 0; } },
+    onApply: (changed) => { if(changed){ render(); renderOpenView(); } }
+  });
+  let syncState = 'off';
+  function flashStatus(text, ms){
+    setSyncStatus(text);
+    setTimeout(() => { const el = document.getElementById('statusMsg'); if(el && el.textContent === text) el.textContent = ''; }, ms || 1500);
+  }
+  function explainSync(r){
+    if(r.state === 'missing') return 'El servidor no encuentra este código (puede haber expirado). Tus datos siguen seguros en este teléfono y no se borró nada.';
+    if(r.state === 'offline') return 'Sin conexión: lo que cambies se guarda aquí y se envía solo cuando vuelva el internet.';
+    if(r.state === 'invalid') return 'El servidor devolvió algo que no se puede leer. No se cambió nada.';
+    return `No se pudo sincronizar (error ${r.status || ''}). Se intentará otra vez.`;
+  }
 
   function setSyncStatus(text){
     const el = document.getElementById('statusMsg');
     if(el) el.textContent = text;
   }
 
-  async function pushToRemote(){
-    if(!syncId) return false;
-    try{
-      const res = await fetch('https://jsonblob.com/api/jsonBlob/' + syncId, {
-        method:'PUT',
-        headers:{'Content-Type':'application/json', 'Accept':'application/json'},
-        body: JSON.stringify(data)
-      });
-      if(!res.ok){
-        setSyncStatus(`No se pudo sincronizar (error ${res.status})`);
-        return false;
-      }
-      setSyncStatus('Sincronizado ✓');
-      markSyncSuccess();
-      setTimeout(()=>{ if(document.getElementById('statusMsg').textContent==='Sincronizado ✓') document.getElementById('statusMsg').textContent=''; }, 1500);
-      return true;
-    }catch(e){
-      setSyncStatus('No se pudo sincronizar (sin internet?)');
-      return false;
-    }
-  }
-
-  async function pullFromRemote(applyToData){
-    if(!syncId) return false;
-    try{
-      const res = await fetch('https://jsonblob.com/api/jsonBlob/' + syncId, { headers:{'Accept':'application/json'} });
-      if(res.status === 404) return false;
-      if(!res.ok){
-        setSyncStatus(`No se pudo leer (error ${res.status})`);
-        return false;
-      }
-      const text = await res.text();
-      if(!text) return false;
-      const parsed = JSON.parse(text);
-      if(applyToData){
-        data.incomes = parsed.incomes || [];
-        data.expenses = parsed.expenses || [];
-        data.subscriptions = parsed.subscriptions || [];
-        data.recurringIncomes = parsed.recurringIncomes || [];
-        data.budget = parsed.budget != null ? parsed.budget : null;
-        data.categoryBudgets = parsed.categoryBudgets || {};
-        data.savingGoal = parsed.savingGoal != null ? parsed.savingGoal : 0;
-        data.transfers = parsed.transfers || [];
-        saveLocalOnly();
-        render();
-      }
-      markSyncSuccess();
-      return true;
-    }catch(e){
-      setSyncStatus('No se pudo conectar con el servidor de sincronización.');
-      return false;
-    }
+  // Lee, junta y guarda. Nunca reemplaza el documento compartido ni escribe si no se pudo leer.
+  async function syncNow(quiet, opt){
+    if(!syncId) return { ok:false, state:'off' };
+    const r = await syncer.sync(opt);
+    syncState = r.state;
+    if(r.ok){ markSyncSuccess(); if(!quiet) flashStatus('Sincronizado ✓'); else if(/^Sin conexión|^No se pudo sinc/.test(document.getElementById('statusMsg').textContent)) setSyncStatus(''); }
+    else if(r.state !== 'off') setSyncStatus(explainSync(r));
+    return r;
   }
 
   async function saveLocalOnly(){
@@ -1152,7 +1181,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       } else {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
-    }catch(e){}
+      return true;
+    }catch(e){ return false; }
   }
 
   function hasClaudeStorageSafe(){
@@ -1207,10 +1237,11 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       });
       document.getElementById('btnSyncNow').addEventListener('click', async () => {
         setSyncStatus('Sincronizando…');
-        await pullFromRemote(true);
-        await pushToRemote();
+        const r = await syncNow();
+        if(r.state === 'missing') await offerSeed();
       });
       document.getElementById('btnDisconnectSync').addEventListener('click', () => {
+        if(!confirm('¿Desconectar este código? Tus datos se quedan en este teléfono, pero dejan de compartirse.')) return;
         try{ localStorage.removeItem(SYNC_ID_KEY); }catch(e){}
         syncId = null;
         renderSyncUI();
@@ -1221,44 +1252,54 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   async function createSyncCode(){
     setSyncStatus('Creando código…');
     try{
-      const res = await fetch('https://jsonblob.com/api/jsonBlob', {
-        method:'POST',
-        headers:{'Content-Type':'application/json', 'Accept':'application/json'},
-        body: JSON.stringify(data)
-      });
-      if(!res.ok){
-        setSyncStatus(`No se pudo crear el código (error ${res.status}).`);
+      const r = await syncer.createBlob();
+      if(!r.ok){
+        setSyncStatus(r.status ? `No se pudo crear el código (error ${r.status}).` : 'El servidor no devolvió un código. Intenta de nuevo.');
         return;
       }
-      const location = res.headers.get('Location');
-      if(!location){
-        setSyncStatus('El servidor no devolvió un código. Intenta de nuevo.');
-        return;
-      }
-      const id = location.split('/').filter(Boolean).pop();
-      syncId = id;
-      try{ localStorage.setItem(SYNC_ID_KEY, id); }catch(e){}
-      const ok = await pushToRemote();
+      syncId = r.id;
+      try{ localStorage.setItem(SYNC_ID_KEY, r.id); }catch(e){}
+      markSyncSuccess();
       renderSyncUI();
-      if(ok) setSyncStatus('Código creado ✓');
-      setTimeout(()=>{ if(document.getElementById('statusMsg').textContent==='Código creado ✓') document.getElementById('statusMsg').textContent=''; }, 2000);
+      flashStatus('Código creado ✓', 2000);
     }catch(e){
       setSyncStatus('No se pudo crear el código. Revisa tu internet.');
     }
   }
 
+  // Solo cuando el servidor dice "no existe" (404) y la persona lo aprueba.
+  async function offerSeed(){
+    if(!confirm('El servidor dice que este código no existe o ya expiró.\n\n¿Subir los datos de ESTE teléfono a ese código?')) return false;
+    const r = await syncer.seed();
+    if(r.ok){ markSyncSuccess(); flashStatus('Datos subidos ✓', 2000); return true; }
+    setSyncStatus('Ese código ya no sirve. Toca "Desconectar" y crea uno nuevo para compartir. Tus datos siguen aquí.');
+    return false;
+  }
+
   async function connectSyncCode(code){
+    const id = SyncMerge.cleanCode(code);
+    if(!id){ setSyncStatus('Ese código no es válido.'); return; }
+    const hasLocal = SyncMerge.LISTS.some(k => (data[k]||[]).length);
+    let replaceLocal = false;
+    if(hasLocal) replaceLocal = !confirm('Este teléfono ya tiene datos.\n\nAceptar: juntarlos con los compartidos.\nCancelar: usar solo los compartidos (se guarda una copia de los de aquí).');
     setSyncStatus('Conectando…');
-    syncId = code.split('/').filter(Boolean).pop();
-    try{ localStorage.setItem(SYNC_ID_KEY, code); }catch(e){}
-    const found = await pullFromRemote(true);
-    if(!found){
-      // no remote data yet bajo este código — sube lo que tenemos para que ambos arranquen igual
-      await pushToRemote();
+    syncer.freshConnect(id);
+    syncId = id;
+    try{ localStorage.setItem(SYNC_ID_KEY, id); }catch(e){}
+    const r = await syncNow(true, { replaceLocal });
+    let ok = r.ok;
+    if(r.state === 'missing') ok = await offerSeed();
+    if(!ok && r.state !== 'offline'){
+      // código malo: no dejar el teléfono "conectado" a algo que no existe
+      const msg = document.getElementById('statusMsg').textContent;
+      syncId = null;
+      try{ localStorage.removeItem(SYNC_ID_KEY); }catch(e){}
+      renderSyncUI();
+      setSyncStatus(r.state === 'missing' ? 'No se conectó: ese código no existe.' : msg);
+      return;
     }
     renderSyncUI();
-    if(found || syncId) setSyncStatus('Conectado ✓');
-    setTimeout(()=>{ if(document.getElementById('statusMsg').textContent==='Conectado ✓') document.getElementById('statusMsg').textContent=''; }, 2000);
+    if(ok) flashStatus('Conectado ✓', 2000);
   }
 
   const fmt = (n) => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -1276,49 +1317,33 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     && typeof window.storage.set === 'function');
 
   async function loadData(){
+    let raw = null, readable = true;
     try{
       if(hasClaudeStorage){
         const res = await window.storage.get(STORAGE_KEY, false);
-        if(res && res.value){
-          const parsed = JSON.parse(res.value);
-          data.incomes = parsed.incomes || [];
-          data.expenses = parsed.expenses || [];
-          data.subscriptions = parsed.subscriptions || [];
-        data.recurringIncomes = parsed.recurringIncomes || [];
-          data.budget = parsed.budget != null ? parsed.budget : null;
-        data.categoryBudgets = parsed.categoryBudgets || {};
-          data.savingGoal = parsed.savingGoal != null ? parsed.savingGoal : 0;
-          data.transfers = parsed.transfers || [];
-        }
-      } else {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if(raw){
-          const parsed = JSON.parse(raw);
-          data.incomes = parsed.incomes || [];
-          data.expenses = parsed.expenses || [];
-          data.subscriptions = parsed.subscriptions || [];
-        data.recurringIncomes = parsed.recurringIncomes || [];
-          data.budget = parsed.budget != null ? parsed.budget : null;
-        data.categoryBudgets = parsed.categoryBudgets || {};
-          data.savingGoal = parsed.savingGoal != null ? parsed.savingGoal : 0;
-          data.transfers = parsed.transfers || [];
-        }
-      }
+        raw = res && res.value;
+      } else raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) SyncMerge.applyInto(data, SyncMerge.normalize(JSON.parse(raw)));
     }catch(e){
-      // no data guardada todavía
+      readable = !raw; // había datos pero dañados: guarda copia antes de que algo los tape
+      if(!readable) try{ localStorage.setItem(STORAGE_KEY + '-danado', raw); }catch(e2){}
     }
-    if(normalizeCategories()){ await saveLocalOnly(); }
+    syncer.loaded();
+    if(normalizeCategories()){ syncer.commit(); await saveLocalOnly(); }
     render();
     renderSyncUI();
-    if(syncId){
-      const found = await pullFromRemote(true);
-      if(!found) await pushToRemote();
-      else if(normalizeCategories()){ render(); await saveLocalOnly(); await pushToRemote(); }
-      setInterval(() => { if(syncId) pullFromRemote(true); }, 20000);
-      document.addEventListener('visibilitychange', () => {
-        if(document.visibilityState === 'visible' && syncId) pullFromRemote(true);
-      });
-    }
+    const tick = async () => {
+      // si cambió el mes con el app abierto, avanza solo si estabas viendo el mes en curso
+      const real = localYm();
+      if(real !== lastRealMonth){ if(currentMonth === lastRealMonth) currentMonth = real; lastRealMonth = real; render(); renderOpenView(); checkNewMonthBanner(); }
+      if(!syncId) return;
+      await syncNow(true);
+      if(normalizeCategories()){ render(); scheduleSave(); }
+    };
+    setInterval(tick, 20000);
+    window.addEventListener('online', tick);
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') tick(); });
+    if(syncId) await tick();
     checkNewMonthBanner();
   }
 
@@ -1345,24 +1370,15 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     return changed;
   }
 
-  function scheduleSave(){
+  // Guarda aquí al instante; el envío al documento compartido espera un momento para agrupar cambios.
+  async function scheduleSave(){
     const statusEl = document.getElementById('statusMsg');
-    statusEl.textContent = 'Guardando…';
+    syncer.commit();
+    const saved = await saveLocalOnly();
+    if(!saved){ statusEl.textContent = 'No se pudo guardar en este teléfono. Intenta de nuevo.'; }
+    else flashStatus('Guardado ✓');
     clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(async () => {
-      try{
-        if(hasClaudeStorage){
-          await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
-        } else {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        }
-        statusEl.textContent = 'Guardado ✓';
-        setTimeout(()=>{ if(statusEl.textContent==='Guardado ✓') statusEl.textContent=''; }, 1500);
-        if(syncId) await pushToRemote();
-      }catch(e){
-        statusEl.textContent = 'No se pudo guardar. Intenta de nuevo.';
-      }
-    }, 300);
+    saveTimeout = setTimeout(() => { if(syncId) syncNow(!saved); }, 300);
   }
 
   const dayNames = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -1375,9 +1391,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   }
 
   function defaultDateForMonth(ym){
-    const today = new Date();
-    const todayYm = today.toISOString().slice(0,7);
-    if(ym === todayYm) return today.toISOString().slice(0,10);
+    if(ym === localYm()) return localYmd();
     return ym + '-01';
   }
 
@@ -1423,7 +1437,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     return new Date(y, m, 0).getDate();
   }
 
-  function getOccurrenceDays(ym, frequency, payDay, payMonth){
+  // anchorDate (opcional, AAAA-MM-DD): una fecha de pago conocida; "cada 2 semanas" cuenta 14 días desde ahí.
+  function getOccurrenceDays(ym, frequency, payDay, payMonth, anchorDate){
     const [y,m] = ym.split('-').map(Number);
     const daysInMonth = daysInMonthOf(ym);
     if(frequency === 'yearly'){
@@ -1435,6 +1450,13 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     if(frequency === 'monthly'){
       const day = (payDay != null && payDay !== '') ? Math.min(Number(payDay), daysInMonth) : 1;
       return [day];
+    }
+    if(frequency === 'biweekly' && /^\d{4}-\d{2}-\d{2}$/.test(anchorDate || '')){
+      const [ay,am,ad] = anchorDate.split('-').map(Number);
+      const anchor = Date.UTC(ay, am-1, ad) / 86400000, first = Date.UTC(y, m-1, 1) / 86400000;
+      const out = [];
+      for(let d=1; d<=daysInMonth; d++){ if((first + d - 1 - anchor) % 14 === 0) out.push(d); }
+      return out;
     }
     const weekday = (payDay != null && payDay !== '') ? Number(payDay) : 5;
     const matches = [];
@@ -1459,8 +1481,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
   function accruedInfo(item, ym){
     if(!isActiveInMonth(item, ym)) return { ...ZERO_INFO };
-    const days = getOccurrenceDays(ym, item.frequency || 'monthly', item.payDay, item.payMonth);
-    const todayYm = new Date().toISOString().slice(0,7);
+    const days = getOccurrenceDays(ym, item.frequency || 'monthly', item.payDay, item.payMonth, item.anchorDate);
+    const todayYm = localYm();
     let occurred;
     if(ym < todayYm) occurred = days.length;
     else if(ym > todayYm) occurred = 0;
@@ -1491,7 +1513,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     if(freq !== 'monthly' && freq !== 'yearly'){
       return accruedInfo(item, ym);
     }
-    const days = getOccurrenceDays(ym, freq, item.payDay, item.payMonth);
+    const days = getOccurrenceDays(ym, freq, item.payDay, item.payMonth, item.anchorDate);
     const confirmations = item.confirmations || {};
     const occurred = (days.length > 0 && confirmations[ym]) ? 1 : 0;
     return { occurred, total: days.length, amount: Number(item.amount) * occurred, fullAmount: Number(item.amount) * days.length };
@@ -1525,7 +1547,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const set = new Set();
     data.incomes.forEach(i => { if(i.month) set.add(i.month); });
     data.expenses.forEach(e => { if(e.month) set.add(e.month); });
-    set.add(new Date().toISOString().slice(0,7));
+    set.add(localYm());
     return Array.from(set).sort().reverse();
   }
 
@@ -1586,7 +1608,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     if(freq === 'monthly'){
       return ` · Día ${item.payDay}`;
     }
-    return ` · ${capitalize(dayNames[Number(item.payDay)] || '')}`;
+    return ` · ${capitalize(dayNames[Number(item.payDay)] || '')}${freq === 'biweekly' && !item.anchorDate ? ' · <span style="color:var(--rust-dk);">pon una fecha conocida (✎)</span>' : ''}`;
   }
 
   function activeWindowLabel(item){
@@ -1600,14 +1622,15 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
   function escapeHtml(str){
     const d = document.createElement('div');
-    d.textContent = str;
-    return d.innerHTML;
+    d.textContent = str == null ? '' : str;
+    return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
 
   function render(){
     document.getElementById('monthLabel').textContent = monthLabel(currentMonth);
     document.querySelectorAll('.date-input').forEach(inp => {
-      if(document.activeElement !== inp) inp.value = defaultDateForMonth(currentMonth);
+      // solo pone la fecha por defecto si no la escogiste tú
+      if(document.activeElement !== inp && (!inp.value || inp.value === inp.dataset.def)) inp.value = inp.dataset.def = defaultDateForMonth(currentMonth);
     });
 
     const listIn = document.getElementById('listIngresos');
@@ -1625,11 +1648,11 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       totalIn += Number(item.amount);
       const li = document.createElement('li');
       li.innerHTML = `
-        <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${escapeHtml(item.person)}${dateLabel(item.date)}</span></div>
+        <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${escapeHtml(item.person)}${item.receivedBy && item.receivedBy !== item.person ? ` · lo recibió: ${escapeHtml(item.receivedBy)}` : ''}${dateLabel(item.date)}</span></div>
         <div class="entry-right">
           <div class="entry-amount in">${fmt(item.amount)}</div>
-          <button class="del-btn" data-edit-type="income" data-id="${item.id}" title="Editar">✎</button>
-          <button class="del-btn" data-type="income" data-id="${item.id}" title="Eliminar">✕</button>
+          <button class="del-btn" data-edit-type="income" data-id="${escapeHtml(item.id)}" title="Editar">✎</button>
+          <button class="del-btn" data-type="income" data-id="${escapeHtml(item.id)}" title="Eliminar">✕</button>
         </div>`;
       listIn.appendChild(li);
     });
@@ -1652,8 +1675,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
           <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${escapeHtml(item.person)} · ${freqLabel}${payDayLabel(item)}${activeWindowLabel(item)}${statusHtml}</span></div>
           <div class="entry-right">
             <div class="entry-amount in">${fmt(item.amount)}${suffix}</div>
-            <button class="del-btn" data-edit-type="recurringIncome" data-id="${item.id}" title="Editar">✎</button>
-            <button class="del-btn" data-type="recurringIncome" data-id="${item.id}" title="Eliminar">✕</button>
+            <button class="del-btn" data-edit-type="recurringIncome" data-id="${escapeHtml(item.id)}" title="Editar">✎</button>
+            <button class="del-btn" data-type="recurringIncome" data-id="${escapeHtml(item.id)}" title="Eliminar">✕</button>
           </div>
         </div>
         <div style="font-family:var(--body);font-size:11px;color:var(--muted);padding-left:2px;">
@@ -1675,8 +1698,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${escapeHtml(item.category)}${item.vehicle ? ` · ${escapeHtml(item.vehicle)}` : ''}${item.paidBy ? ` · ${escapeHtml(item.paidBy)}` : ''}${item.importRef ? ' · 🧾' : ''}${dateLabel(item.date)}</span></div>
         <div class="entry-right">
           <div class="entry-amount out">${fmt(item.amount)}</div>
-          <button class="del-btn" data-edit-type="expense" data-id="${item.id}" title="Editar">✎</button>
-          <button class="del-btn" data-type="expense" data-id="${item.id}" title="Eliminar">✕</button>
+          <button class="del-btn" data-edit-type="expense" data-id="${escapeHtml(item.id)}" title="Editar">✎</button>
+          <button class="del-btn" data-type="expense" data-id="${escapeHtml(item.id)}" title="Eliminar">✕</button>
         </div>`;
       listOut.appendChild(li);
     });
@@ -1717,11 +1740,11 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         li.style.gap = '4px';
         li.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${freqLabel}${payDayLabel(item)}${activeWindowLabel(item)}${statusHtml}</span></div>
+            <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${freqLabel}${payDayLabel(item)}${item.paidBy ? ` · paga: ${escapeHtml(item.paidBy)}` : ''}${activeWindowLabel(item)}${statusHtml}</span></div>
             <div class="entry-right">
               <div class="entry-amount out">${fmt(item.amount)}${suffix}</div>
-              <button class="del-btn" data-edit-type="subscription" data-id="${item.id}" title="Editar">✎</button>
-              <button class="del-btn" data-type="subscription" data-id="${item.id}" title="Eliminar">✕</button>
+              <button class="del-btn" data-edit-type="subscription" data-id="${escapeHtml(item.id)}" title="Editar">✎</button>
+              <button class="del-btn" data-type="subscription" data-id="${escapeHtml(item.id)}" title="Eliminar">✕</button>
             </div>
           </div>
           <div style="font-family:var(--body);font-size:11px;color:var(--muted);padding-left:2px;">
@@ -1774,7 +1797,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
     // ---- Ritmo de gasto (solo para el mes real en curso) ----
     const paceLine = document.getElementById('paceLine');
-    const realTodayYm = new Date().toISOString().slice(0,7);
+    const realTodayYm = localYm();
 
     // ---- Cuántas confirmaciones del Checklist faltan a la fecha de hoy ----
     {
@@ -2191,6 +2214,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const monthInput = form.querySelector('.payday-month');
     const onceDate = form.querySelector('.once-date');
     const payMonthSel = form.querySelector('.pay-month');
+    const anchorField = form.querySelector('.anchor-field');
+    if(anchorField) anchorField.style.display = freq === 'biweekly' ? 'block' : 'none';
     if(!weekSel || !monthInput) return;
     if(freq === 'once'){
       weekSel.style.display = 'none';
@@ -2219,6 +2244,15 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     sel.addEventListener('change', () => toggleFreqFields(sel.closest('form')));
   });
 
+  // Si escoges de quién es el ingreso, "quién lo recibió" lo sigue (se puede cambiar después).
+  const defaultReceiver = (person) => person === 'Esposa' ? 'Esposa' : 'Yo';
+  ['formIngreso','formIngresoRecurrente'].forEach(id => {
+    const f = document.getElementById(id);
+    f.person.addEventListener('change', () => { f.receivedBy.value = defaultReceiver(f.person.value); });
+  });
+  // El día de la semana sale de la fecha conocida, para que no se contradigan.
+  function weekdayOf(dateStr){ const [y,m,d] = dateStr.split('-').map(Number); return String(new Date(y, m-1, d).getDay()); }
+
   document.querySelectorAll('.toggle-active-window').forEach(chk => {
     chk.addEventListener('change', () => {
       const fieldsId = chk.id === 'toggleActiveWindowSub' ? 'activeWindowFieldsSub' : 'activeWindowFieldsInc';
@@ -2229,13 +2263,13 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   document.getElementById('prevMonth').addEventListener('click', () => {
     const [y,m] = currentMonth.split('-').map(Number);
     const d = new Date(y, m-2, 1);
-    currentMonth = d.toISOString().slice(0,7);
+    currentMonth = localYm(d);
     render();
   });
   document.getElementById('nextMonth').addEventListener('click', () => {
     const [y,m] = currentMonth.split('-').map(Number);
     const d = new Date(y, m, 1);
-    currentMonth = d.toISOString().slice(0,7);
+    currentMonth = localYm(d);
     render();
   });
 
@@ -2248,7 +2282,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const date = f.date.value || defaultDateForMonth(currentMonth);
     const month = date.slice(0,7);
     if(!name || isNaN(amount) || amount <= 0) return;
-    data.incomes.push({ id: 'i' + Date.now() + Math.random().toString(36).slice(2,6), name, person, amount, month, date });
+    data.incomes.push({ id: 'i' + Date.now() + Math.random().toString(36).slice(2,6), name, person, receivedBy: f.receivedBy.value || 'Yo', amount, month, date });
     f.reset();
     render();
     scheduleSave();
@@ -2261,12 +2295,13 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const person = f.person.value;
     const amount = parseFloat(f.amount.value);
     const frequency = f.frequency.value;
-    const payDay = frequency === 'monthly' ? f.payDayMonth.value : f.payDayWeek.value;
+    const anchorDate = frequency === 'biweekly' && f.anchorDate.value ? f.anchorDate.value : null;
+    const payDay = frequency === 'monthly' ? f.payDayMonth.value : anchorDate ? weekdayOf(anchorDate) : f.payDayWeek.value;
     const activeFrom = f.activeFrom && f.activeFrom.value ? f.activeFrom.value : null;
     const activeUntil = f.activeUntil && f.activeUntil.value ? f.activeUntil.value : null;
     const requiresConfirmation = f.requiresConfirmation ? f.requiresConfirmation.checked : false;
     if(!name || isNaN(amount) || amount <= 0) return;
-    data.recurringIncomes.push({ id: 'ri' + Date.now() + Math.random().toString(36).slice(2,6), name, person, amount, frequency, payDay: payDay === '' ? null : payDay, activeFrom, activeUntil, requiresConfirmation });
+    data.recurringIncomes.push({ id: 'ri' + Date.now() + Math.random().toString(36).slice(2,6), name, person, receivedBy: f.receivedBy.value || 'Yo', amount, frequency, payDay: payDay === '' ? null : payDay, anchorDate, activeFrom, activeUntil, requiresConfirmation });
     f.reset();
     toggleFreqFields(f);
     document.getElementById('activeWindowFieldsInc').style.display = 'none';
@@ -2305,13 +2340,14 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     if(frequency === 'once'){
       const date = (f.onceDate && f.onceDate.value) || defaultDateForMonth(currentMonth);
       const month = date.slice(0,7);
-      data.expenses.push({ id: 'e' + Date.now() + Math.random().toString(36).slice(2,6), name, category, amount, month, date });
+      data.expenses.push({ id: 'e' + Date.now() + Math.random().toString(36).slice(2,6), name, category, amount, paidBy: f.paidBy.value || 'Yo', month, date });
     } else {
-      const payDay = (frequency === 'monthly' || frequency === 'yearly') ? f.payDayMonth.value : f.payDayWeek.value;
+      const anchorDate = frequency === 'biweekly' && f.anchorDate.value ? f.anchorDate.value : null;
+      const payDay = (frequency === 'monthly' || frequency === 'yearly') ? f.payDayMonth.value : anchorDate ? weekdayOf(anchorDate) : f.payDayWeek.value;
       const payMonth = frequency === 'yearly' ? f.payMonth.value : null;
       const activeFrom = f.activeFrom && f.activeFrom.value ? f.activeFrom.value : null;
       const activeUntil = f.activeUntil && f.activeUntil.value ? f.activeUntil.value : null;
-      data.subscriptions.push({ id: 's' + Date.now() + Math.random().toString(36).slice(2,6), name, category, amount, frequency, payDay: payDay === '' ? null : payDay, payMonth, activeFrom, activeUntil });
+      data.subscriptions.push({ id: 's' + Date.now() + Math.random().toString(36).slice(2,6), name, category, amount, paidBy: f.paidBy.value || 'Yo', frequency, payDay: payDay === '' ? null : payDay, payMonth, anchorDate, activeFrom, activeUntil });
     }
     f.reset();
     toggleFreqFields(f);
@@ -2425,7 +2461,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     // ---- Comparación con el mes anterior ----
     const [py,pm] = currentMonth.split('-').map(Number);
     const prevDate = new Date(py, pm-2, 1);
-    const prevMonth = prevDate.toISOString().slice(0,7);
+    const prevMonth = localYm(prevDate);
     const prevExpenses = data.expenses.filter(e => e.month === prevMonth).reduce((s,e)=>s+Number(e.amount),0);
     const prevSubsTotal = data.subscriptions.reduce((sum,s)=> sum + confirmedInfo(s, prevMonth).amount, 0);
     const prevTotalOut = prevExpenses + prevSubsTotal;
@@ -2548,7 +2584,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         const info = confirmedInfo(s, currentMonth);
         const freq = s.frequency || 'monthly';
         const freqLabel = capitalize(freq === 'weekly' ? 'semanal' : freq === 'biweekly' ? 'bisemanal' : freq === 'yearly' ? 'anual' : 'mensual');
-        return { name:s.name, amount:info.amount, sub:`Recurrente · ${freqLabel}${payDayLabel(s)}`, recurring:true };
+        return { name:s.name, amount:info.amount, sub:`Recurrente · ${freqLabel}${payDayLabel(s).replace(/<[^>]*>/g,'')}`, recurring:true };
       })
     ].sort((a,b) => b.amount - a.amount);
 
@@ -2600,13 +2636,18 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       </select>
       <select name="payMonth" class="edit-pay-month" style="${inputStyle}">${monthOptionsHtml}</select>
       <select name="payDayWeek" class="edit-payday-week" style="${inputStyle}">${dayOptionsHtml}</select>
-      <input type="number" name="payDayMonth" class="edit-payday-month" placeholder="Día del mes (1-31)" min="1" max="31" style="${inputStyle}">`;
+      <input type="number" name="payDayMonth" class="edit-payday-month" placeholder="Día del mes (1-31)" min="1" max="31" style="${inputStyle}">
+      <label class="anchor-field" style="font-size:12px;color:var(--muted);">Una fecha conocida de ${type === 'recurringIncome' ? 'cobro' : 'pago'} (para contar cada 14 días)
+        <input type="date" name="anchorDate" value="${escapeHtml(item.anchorDate || '')}" style="${inputStyle}margin-top:4px;"></label>`;
 
     const dateField = `<input type="date" name="date" value="${item.date || ''}" style="${inputStyle}">`;
     const vehicleField = (type === 'expense')
       ? `<select name="vehicle" style="${inputStyle}"><option value="">Vehículo (opcional)</option><option value="Mazda" ${item.vehicle==='Mazda'?'selected':''}>Mazda</option><option value="Kia" ${item.vehicle==='Kia'?'selected':''}>Kia</option><option value="Otro" ${item.vehicle==='Otro'?'selected':''}>Otro vehículo</option></select>`
       : '';
-    const paidByField = (type === 'expense')
+    const receivedNow = item.receivedBy || defaultReceiver(item.person);
+    const receivedByField = isSubOrExpense ? ''
+      : `<select name="receivedBy" aria-label="Quién lo recibió" style="${inputStyle}">${['Yo','Esposa','Compartido'].map(o => `<option value="${o}" ${receivedNow===o?'selected':''}>Lo recibe: ${o}</option>`).join('')}</select>`;
+    const paidByField = isSubOrExpense
       ? `<select name="paidBy" style="${inputStyle}">${['Yo','Esposa','Compartido'].map(o => `<option value="${o}" ${(item.paidBy||'Yo')===o?'selected':''}>Pagó: ${o}</option>`).join('')}</select>`
       : '';
     const requiresConfirmationField = (type === 'recurringIncome')
@@ -2636,6 +2677,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       ${isRecurring ? recurringFields : dateField}
       ${vehicleField}
       ${paidByField}
+      ${receivedByField}
       ${requiresConfirmationField}
       ${activeWindowField}
       <button type="submit" style="font-family:var(--body);font-size:12.5px;font-weight:600;padding:10px;border:none;border-radius:2px;background:var(--ledger);color:var(--ink);cursor:pointer;">Guardar cambios</button>
@@ -2659,7 +2701,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       item.amount = parseFloat(f.amount.value);
       if(isRecurring){
         item.frequency = f.frequency.value;
-        item.payDay = (item.frequency === 'monthly' || item.frequency === 'yearly') ? (f.payDayMonth.value || null) : f.payDayWeek.value;
+        item.anchorDate = item.frequency === 'biweekly' && f.anchorDate.value ? f.anchorDate.value : null;
+        item.payDay = (item.frequency === 'monthly' || item.frequency === 'yearly') ? (f.payDayMonth.value || null) : item.anchorDate ? weekdayOf(item.anchorDate) : f.payDayWeek.value;
         item.payMonth = item.frequency === 'yearly' ? f.payMonth.value : null;
         item.activeFrom = (f.activeFrom && f.activeFrom.value) ? f.activeFrom.value : null;
         item.activeUntil = (f.activeUntil && f.activeUntil.value) ? f.activeUntil.value : null;
@@ -2668,8 +2711,9 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         item.date = f.date.value || item.date;
         if(item.date) item.month = item.date.slice(0,7);
         if(type === 'expense' && f.vehicle) item.vehicle = f.vehicle.value || '';
-        if(type === 'expense' && f.paidBy) item.paidBy = f.paidBy.value || 'Yo';
       }
+      if(f.paidBy) item.paidBy = f.paidBy.value || 'Yo';
+      if(f.receivedBy) item.receivedBy = f.receivedBy.value || 'Yo';
       document.getElementById('editModal').classList.remove('open');
       render();
       scheduleSave();
@@ -2683,6 +2727,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const weekSel = form.querySelector('.edit-payday-week');
     const monthInput = form.querySelector('.edit-payday-month');
     const payMonthSel = form.querySelector('.edit-pay-month');
+    form.querySelector('.anchor-field').style.display = freq === 'biweekly' ? 'block' : 'none';
     if(freq === 'yearly'){
       weekSel.style.display = 'none';
       monthInput.style.display = 'block';
@@ -2740,7 +2785,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   const LAST_SEEN_MONTH_KEY = 'presupuesto-last-seen-month';
   function checkNewMonthBanner(){
     try{
-      const realYm = new Date().toISOString().slice(0,7);
+      const realYm = localYm();
       const lastSeen = localStorage.getItem(LAST_SEEN_MONTH_KEY);
       const hasAnyData = data.incomes.length || data.expenses.length || data.subscriptions.length || data.recurringIncomes.length;
       if(lastSeen && lastSeen !== realYm && hasAnyData){
@@ -2819,20 +2864,15 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       const ok = confirm('Esto va a reemplazar todos los datos actuales con los del respaldo. ¿Continuar?');
       if(!ok){ e.target.value = ''; return; }
 
-      data.incomes = parsed.incomes || [];
-      data.expenses = parsed.expenses || [];
-      data.subscriptions = parsed.subscriptions || [];
-      data.recurringIncomes = parsed.recurringIncomes || [];
-      data.budget = parsed.budget != null ? parsed.budget : null;
-        data.categoryBudgets = parsed.categoryBudgets || {};
-      data.savingGoal = parsed.savingGoal != null ? parsed.savingGoal : 0;
-      data.transfers = parsed.transfers || [];
+      // Lo que el respaldo no trae (campos más nuevos) se queda como está; lo que trae manda.
+      const next = SyncMerge.clone(data);
+      Object.keys(parsed).forEach(k => { if(k !== 'meta' && k !== 'deleted') next[k] = parsed[k]; });
+      SyncMerge.applyInto(data, SyncMerge.normalize(next));
+      normalizeCategories();
 
-      render();
-      await saveLocalOnly();
-      if(syncId) await pushToRemote();
-      setSyncStatus('Respaldo importado ✓');
-      setTimeout(()=>{ if(document.getElementById('statusMsg').textContent==='Respaldo importado ✓') document.getElementById('statusMsg').textContent=''; }, 2000);
+      render(); renderOpenView();
+      await scheduleSave();
+      flashStatus('Respaldo importado ✓', 2000);
       e.target.value = '';
     };
     reader.readAsText(file);
@@ -2892,7 +2932,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       const incomesThisMonthForPattern = data.incomes.filter(i => i.month === currentMonth).reduce((s,i)=>s+Number(i.amount),0);
       const recurIncomeMonthly = data.recurringIncomes.reduce((s,i)=> s + incomeInfo(i, currentMonth).amount, 0);
       const totalIncomeMonth = incomesThisMonthForPattern + recurIncomeMonthly;
-      const daysElapsed = (currentMonth === new Date().toISOString().slice(0,7)) ? new Date().getDate() : daysInMonthOf(currentMonth);
+      const daysElapsed = (currentMonth === localYm()) ? new Date().getDate() : daysInMonthOf(currentMonth);
       const avgIncomePerDay = daysElapsed ? totalIncomeMonth / daysElapsed : 0;
 
       let html = `<div style="display:flex;align-items:flex-end;gap:6px;height:120px;margin-bottom:8px;">`;
@@ -2914,7 +2954,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       const [cy,cm] = currentMonth.split('-').map(Number);
       for(let i=5; i>=0; i--){
         const d = new Date(cy, cm-1-i, 1);
-        months.push(d.toISOString().slice(0,7));
+        months.push(localYm(d));
       }
       const gastosPorMes = months.map(ym => {
         const oneTime = data.expenses.filter(e => e.month === ym).reduce((s,e)=>s+Number(e.amount),0);
@@ -2955,7 +2995,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     const notes = [];
 
     // 1) Cuánto de tu presupuesto mensual ya está comprometido en recurrentes
-    const totalSubsAnnual = data.subscriptions.reduce((s,sub) => s + annualTotal(sub), 0);
+    const activeSubs = data.subscriptions.filter(s => isActiveInMonth(s, currentMonth)); // sin contar deudas ya terminadas
+    const totalSubsAnnual = activeSubs.reduce((s,sub) => s + annualTotal(sub), 0);
     const totalSubsMonthly = totalSubsAnnual / 12;
     if(data.budget){
       const pctCommitted = Math.round((totalSubsMonthly / data.budget) * 100);
@@ -2967,7 +3008,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
     // 2) Categorías donde lo recurrente YA solo supera el presupuesto de esa categoría
     const recurringByCat = {};
-    data.subscriptions.forEach(sub => {
+    activeSubs.forEach(sub => {
       const key = titleCase(sub.category);
       recurringByCat[key] = (recurringByCat[key] || 0) + (annualTotal(sub) / 12);
     });
@@ -2999,9 +3040,9 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     });
 
     // 4) Facturas mensuales grandes sin confirmar este mes (usa el mismo umbral que el Checklist)
-    const todayYm = new Date().toISOString().slice(0,7);
+    const todayYm = localYm();
     if(currentMonth === todayYm){
-      const bigUnconfirmed = data.subscriptions
+      const bigUnconfirmed = activeSubs
         .filter(s => (s.frequency||'monthly') === 'monthly' && Number(s.amount) >= 50 && !((s.confirmations||{})[todayYm]))
         .sort((a,b) => b.amount - a.amount)
         .slice(0,4);
@@ -3035,7 +3076,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     list.innerHTML = '';
 
     const todayReal = new Date();
-    const todayYm = todayReal.toISOString().slice(0,7);
+    const todayYm = localYm(todayReal);
     const todayDayNum = todayReal.getDate();
     const currentWeekBucket = weekBucketOf(todayDayNum);
     const monthNamesShort = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -3055,9 +3096,9 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         }
       });
       // Ingresos recurrentes marcados como "no garantizados" (ej. renta)
-      data.recurringIncomes.filter(i => i.requiresConfirmation && (i.frequency||'monthly') === 'monthly' && isActiveInMonth(i, todayYm)).forEach(i => {
-        const days = getOccurrenceDays(todayYm, 'monthly', i.payDay);
-        rows.push({ item:i, periodKey: todayYm, dueDay: days[0], kind:'income' });
+      data.recurringIncomes.filter(i => i.requiresConfirmation && ['monthly','yearly'].includes(i.frequency||'monthly') && isActiveInMonth(i, todayYm)).forEach(i => {
+        const days = getOccurrenceDays(todayYm, i.frequency||'monthly', i.payDay, i.payMonth);
+        if(days.length) rows.push({ item:i, periodKey: todayYm, dueDay: days[0], kind:'income' });
       });
     }
     // Los semanales/bisemanales ya no requieren confirmación manual — se calculan
@@ -3103,7 +3144,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       const boxClass = confirmedDate ? 'done' : (urgent ? 'urgent' : '');
       li.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
-          <div class="checklist-checkbox ${boxClass}" data-checklist-toggle data-sub-id="${item.id}" data-period-key="${periodKey}" data-kind="${kind}">✓</div>
+          <div class="checklist-checkbox ${boxClass}" data-checklist-toggle data-sub-id="${escapeHtml(item.id)}" data-period-key="${periodKey}" data-kind="${kind}">✓</div>
           <div class="entry-name" style="flex:1;min-width:0;">
             ${escapeHtml(item.name)}
             <span class="meta">${subLabel} · ${fmt(item.amount)}</span>
@@ -3122,10 +3163,12 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         if(!sub.confirmations) sub.confirmations = {};
         const key = box.dataset.periodKey;
         if(sub.confirmations[key]){
+          if(!confirm(`¿Quitar la confirmación de "${sub.name}"? El pago volverá a salir pendiente.`)) return;
           delete sub.confirmations[key];
         } else {
           sub.confirmations[key] = new Date().toISOString();
         }
+        render();
         renderChecklist();
         scheduleSave();
       });
@@ -3133,9 +3176,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   }
 
   function goToView(viewId){
-    document.getElementById('dashboardView').style.display = 'none';
-    document.getElementById(viewId).style.display = 'block';
-    window.scrollTo(0,0);
+    navTo(viewId);
   }
   function backToDashboard(){
     ['ingresosView','gastosView','recurrentesView'].forEach(id => {
@@ -3205,12 +3246,30 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   });
 
   // ---- Barra inferior: navegación entre páginas desde cualquier lugar ----
-  const NAV_VIEWS = ['dashboardView','ingresosView','gastosView','recurrentesView','checklistView','historialView'];
+  const NAV_VIEWS = ['dashboardView','ingresosView','gastosView','recurrentesView','checklistView','historialView','planView'];
   function navTo(id){
     NAV_VIEWS.forEach(v => { document.getElementById(v).style.display = (v === id) ? 'block' : 'none'; });
     if(id === 'checklistView') renderChecklist();
     if(id === 'historialView') renderHistorial();
+    if(id === 'planView') renderPlus();
     window.scrollTo(0,0);
+  }
+  document.getElementById('btnGoToPlan').addEventListener('click', () => navTo('planView'));
+  document.getElementById('btnBackFromPlan').addEventListener('click', () => navTo('dashboardView'));
+
+  // Módulo aparte (finanzas-plus.js). Si no está, el app sigue igual.
+  let plusBusy = false;
+  function renderPlus(){
+    if(plusBusy || !window.FinanzasPlus || typeof window.FinanzasPlus.render !== 'function') return;
+    plusBusy = true;
+    try{ window.FinanzasPlus.render(); }catch(e){ console.warn('finanzas-plus', e); }
+    finally{ plusBusy = false; }
+  }
+  function viewOpen(id){ return document.getElementById(id).style.display === 'block'; }
+  // Pantallas que render() no dibuja: refrescarlas cuando llega algo del otro teléfono.
+  function renderOpenView(){
+    if(viewOpen('checklistView')) renderChecklist();
+    if(viewOpen('historialView')) renderHistorial();
   }
   function syncNavActive(){
     const visible = NAV_VIEWS.find(v => document.getElementById(v).style.display === 'block') || 'dashboardView';
@@ -3319,6 +3378,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   .conc-cat{margin-top:6px;width:100%;min-height:40px!important;font-size:14px!important}
   .conc-foot{position:sticky;bottom:0;background:var(--surface);padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
   .conc-foot button{flex:1;border:none;border-radius:12px;font:700 14.5px var(--body);cursor:pointer}
+  .conc-dis{margin-top:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--muted);font:600 13px var(--body);cursor:pointer}
   .conc-sum{padding:10px 16px;font-size:13px;color:var(--muted)}`;
   document.head.appendChild(css);
 
@@ -3356,7 +3416,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       tot += Number(t.amount);
       const li = document.createElement('li');
       li.innerHTML = `<div class="entry-name">${escapeHtml(t.name || 'Transferencia')}<span class="meta">${escapeHtml(t.from||'?')} → ${escapeHtml(t.to||'?')}${dateLabel(t.date)}</span></div>
-        <div class="entry-right"><div class="entry-amount">${fmt(t.amount)}</div><button class="del-btn" data-del-transfer="${t.id}" title="Eliminar">✕</button></div>`;
+        <div class="entry-right"><div class="entry-amount">${fmt(t.amount)}</div><button class="del-btn" data-del-transfer="${escapeHtml(t.id)}" title="Eliminar">✕</button></div>`;
       list.appendChild(li);
     });
     document.getElementById('totalTransfers').textContent = fmt(tot);
@@ -3368,13 +3428,29 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     }));
   }
   const _render = render;
-  render = function(){ _render(); renderTransfers(); };
+  render = function(){ _render(); renderTransfers(); renderPlus(); };
 
   // ---- Comparación ----
   const dayDiff = (a, b) => (a && b) ? Math.abs((new Date(a+'T12:00:00') - new Date(b+'T12:00:00')) / 86400000) : 99;
 
+  // ¿Dos movimientos importados vienen del mismo sitio? 'same' | 'other' | 'unknown'.
+  // Mismo sitio = misma cuenta y mismo tipo de referencia (un recibo de Gmail y un statement son sitios distintos).
+  const refOrigin = (r) => { const m = /^([a-z]+):/.exec(r || ''); return m ? m[1] : ''; };
+  function sourceOf(x, it){
+    const xr = x.importRef || x.ref;
+    if(refOrigin(xr) !== refOrigin(it.ref)) return 'other';
+    if(!x.account || !it.account) return 'unknown';
+    return normCat(x.account) === normCat(it.account) ? 'same' : 'other';
+  }
+  // Otra referencia del mismo sitio es otra compra de verdad: no se compara con esa.
+  const canMatch = (x, it) => !x.importRef || sourceOf(x, it) !== 'same';
+  // En la misma tanda: el mismo movimiento contado por dos sitios.
+  const twinInBatch = (out, it) => out.find(o => o.kind === it.kind && (o.status === 'falta' || o.status === 'transferencia')
+    && Math.abs(o.amount - it.amount) < 0.01 && dayDiff(o.date, it.date) <= 3 && sourceOf(o, it) === 'other');
+  const shareWord = (a, b) => { const w = (s) => normCat(s).split(/[^a-z0-9áéíóúñ]+/).filter(x => x.length > 3); const B = w(b); return w(a).some(x => B.includes(x)); };
+
   function classify(items){
-    const used = new Set();
+    const used = new Set(), seenRefs = new Set();
     const out = [];
     items.forEach((raw, idx) => {
       const it = {
@@ -3389,13 +3465,19 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         account: raw.account || '', from: raw.from || '', to: raw.to || '', note: raw.note || ''
       };
       if(!it.date || !it.amount){ return; }
+      if(raw.ref){ if(seenRefs.has(raw.ref)) return; seenRefs.add(raw.ref); }
       const ym = it.date.slice(0,7);
       const tol = Math.max(1, it.amount * 0.02);
 
       if(it.kind === 'transfer'){
-        const exists = (data.transfers||[]).some(t => t.importRef === it.ref ||
-          (Math.abs(Number(t.amount) - it.amount) < 0.01 && dayDiff(t.date, it.date) <= 3));
-        out.push({ ...it, status: exists ? 'existe' : 'transferencia' });
+        const all = data.transfers || [];
+        const same = all.find(t => t.importRef === it.ref);
+        if(same){ used.add(same.id); out.push({ ...it, status:'existe', match: same }); return; }
+        const near = all.filter(t => !used.has(t.id) && canMatch(t, it) && Math.abs(Number(t.amount) - it.amount) < 0.01 && dayDiff(t.date, it.date) <= 3)
+          .sort((a,b) => (a.importRef ? 1 : 0) - (b.importRef ? 1 : 0) || dayDiff(a.date, it.date) - dayDiff(b.date, it.date))[0];
+        if(near){ used.add(near.id); out.push({ ...it, status: near.importRef ? 'parecido' : 'existe', match: near }); return; }
+        const twin = twinInBatch(out, it);
+        out.push(twin ? { ...it, status:'parecido', match: twin } : { ...it, status:'transferencia' });
         return;
       }
 
@@ -3404,13 +3486,14 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       if(byRef){ used.add(byRef.id); out.push({ ...it, status:'existe', match: byRef }); return; }
 
       const cands = pool
-        .filter(x => !used.has(x.id) && Math.abs(Number(x.amount) - it.amount) <= tol && dayDiff(x.date, it.date) <= 5)
-        .map(x => ({ x, score: Math.abs(Number(x.amount) - it.amount) + dayDiff(x.date, it.date) * 0.5 }))
+        .filter(x => !used.has(x.id) && canMatch(x, it) && Math.abs(Number(x.amount) - it.amount) <= tol && dayDiff(x.date, it.date) <= 5)
+        .map(x => ({ x, score: Math.abs(Number(x.amount) - it.amount) + dayDiff(x.date, it.date) * 0.5 + (x.importRef ? 100 : 0) }))
         .sort((a,b) => a.score - b.score);
       if(cands.length){
         const m = cands[0].x;
         used.add(m.id);
-        const exact = Math.abs(Number(m.amount) - it.amount) < 0.01 && dayDiff(m.date, it.date) <= 2;
+        // Ya importado desde otro sitio (o no se sabe): puede ser el mismo o no. Lo decide la persona.
+        const exact = !m.importRef && Math.abs(Number(m.amount) - it.amount) < 0.01 && dayDiff(m.date, it.date) <= 2;
         out.push({ ...it, status: exact ? 'existe' : 'parecido', match: m });
         return;
       }
@@ -3422,18 +3505,19 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         const freq = rec.frequency || 'monthly';
         const needsConfirm = it.kind === 'income' ? !!rec.requiresConfirmation : (freq === 'monthly' || freq === 'yearly');
         const already = !needsConfirm || (rec.confirmations || {})[ym];
-        out.push({ ...it, status: already ? 'existe' : 'recurrente', rec, ym });
+        out.push({ ...it, status: !already ? 'recurrente' : shareWord(rec.name, it.name) ? 'existe' : 'parecido', rec, ym });
         return;
       }
-      out.push({ ...it, status:'falta' });
+      const twin = twinInBatch(out, it);
+      out.push(twin ? { ...it, status:'parecido', match: twin } : { ...it, status:'falta' });
     });
     return out;
   }
 
-  let pending = [];
+  let pending = [], onApplied = null, onDismiss = null;
   const SECTIONS = [
     { key:'falta',         title:'❌ Faltan en el app',         def:true,  hint:'Se añaden como nuevos' },
-    { key:'parecido',      title:'⚠️ Parecidos',                 def:false, hint:'Marca solo si es un gasto distinto' },
+    { key:'parecido',      title:'⚠️ Parecidos',                 def:false, hint:'Marca solo si es otro distinto' },
     { key:'recurrente',    title:'↻ Pagos fijos sin confirmar', def:true,  hint:'Se confirman en el Checklist' },
     { key:'transferencia', title:'⇄ Transferencias',            def:true,  hint:'No cuentan como gasto' },
     { key:'existe',        title:'✅ Ya están',                  def:false, hint:'' }
@@ -3463,30 +3547,59 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
           ? `<input class="conc-cat" list="categoryList" data-conc-cat="${p.idx}" value="${escapeHtml(p.category)}">` : '';
         html += `<label class="conc-row">
           ${collapsed ? '' : `<input type="checkbox" data-conc="${p.idx}" ${sec.def ? 'checked' : ''}>`}
-          <div class="conc-main"><div class="conc-name">${escapeHtml(p.name)}</div><div class="conc-meta">${meta}</div>${catSel}</div>
+          <div class="conc-main"><div class="conc-name">${escapeHtml(p.name)}</div><div class="conc-meta">${meta}</div>${catSel}${onDismiss ? `<button type="button" class="conc-dis" data-conc-dis="${p.idx}">Descartar</button>` : ''}</div>
           <div class="conc-amt entry-amount ${p.kind==='transfer'?'':sign}">${fmt(p.amount)}</div>
         </label>`;
       });
       if(collapsed) html += `</details>`;
     });
     body.innerHTML = html;
+    body.querySelectorAll('[data-conc-dis]').forEach(b => b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const p = pending.find(x => x.idx === Number(b.dataset.concDis));
+      if(!p) return;
+      pending = pending.filter(x => x !== p);
+      onDismiss(p.ref);
+      b.closest('.conc-row').remove();
+      if(!pending.length) closeModal();
+    }));
     modal.classList.add('open');
   }
 
-  function closeModal(){ modal.classList.remove('open'); pending = []; }
+  function closeModal(){ modal.classList.remove('open'); pending = []; onApplied = null; onDismiss = null; }
+
+  // items: mismo formato del archivo. opt.onApplied(refs) y opt.onDismiss(ref) son opcionales.
+  function openConciliation(items, opt){
+    if(!Array.isArray(items) || !items.length) return false;
+    pending = classify(items);
+    onApplied = (opt && opt.onApplied) || null;
+    onDismiss = (opt && opt.onDismiss) || null;
+    openModal();
+    return true;
+  }
 
   function apply(){
     const checked = new Set([...modal.querySelectorAll('[data-conc]:checked')].map(c => Number(c.dataset.conc)));
     const newId = (p) => p + Date.now() + Math.random().toString(36).slice(2,6);
     let added = 0, confirmed = 0, transfers = 0;
+    const addTransfer = (p) => data.transfers.push({ id:newId('t'), name:p.name, amount:p.amount, from:p.from || p.account, to:p.to, month:p.date.slice(0,7), date:p.date, importRef:p.ref, account:p.account });
+    // Lo escrito a mano que coincidió queda ligado a su referencia: así no tapa otra compra igual más adelante.
+    pending.forEach(p => { if(p.status === 'existe' && p.match && !p.match.importRef){ p.match.importRef = p.ref; if(p.account) p.match.account = p.account; } });
+    const appliedRefs = [], done = onApplied;
     pending.forEach(p => {
       if(!checked.has(p.idx)) return;
+      appliedRefs.push(p.ref);
       if(p.status === 'falta' || p.status === 'parecido'){
         const catInput = modal.querySelector(`[data-conc-cat="${p.idx}"]`);
         const category = catInput && catInput.value.trim() ? titleCase(catInput.value) : p.category;
         const month = p.date.slice(0,7);
+        if(p.kind === 'transfer'){
+          addTransfer(p);
+          transfers++;
+          return;
+        }
         if(p.kind === 'income'){
-          data.incomes.push({ id:newId('i'), name:p.name, person:p.paidBy, amount:p.amount, month, date:p.date, importRef:p.ref, account:p.account });
+          data.incomes.push({ id:newId('i'), name:p.name, person:p.paidBy, receivedBy:p.paidBy, amount:p.amount, month, date:p.date, importRef:p.ref, account:p.account });
         } else {
           data.expenses.push({ id:newId('e'), name:p.name, category, amount:p.amount, frequency:'once', vehicle:'', gallons:null, priceGal:null, paidBy:p.paidBy, month, date:p.date, importRef:p.ref, account:p.account });
         }
@@ -3496,14 +3609,13 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
         p.rec.confirmations[p.ym] = new Date(p.date + 'T12:00:00').toISOString();
         confirmed++;
       } else if(p.status === 'transferencia'){
-        if(!data.transfers) data.transfers = [];
-        data.transfers.push({ id:newId('t'), name:p.name, amount:p.amount, from:p.from || p.account, to:p.to, month:p.date.slice(0,7), date:p.date, importRef:p.ref });
+        addTransfer(p);
         transfers++;
       }
     });
     closeModal();
     render();
-    scheduleSave();
+    scheduleSave().then(() => { if(done) done(appliedRefs); });
     setTimeout(() => alert(`Listo: ${added} añadido(s), ${confirmed} pago(s) fijo(s) confirmado(s), ${transfers} transferencia(s).`), 50);
   }
 
@@ -3517,9 +3629,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       try{ parsed = JSON.parse(reader.result); }catch(err){ alert('Ese archivo no es JSON válido.'); fileInput.value=''; return; }
       const items = Array.isArray(parsed) ? parsed : parsed.items;
       if(!Array.isArray(items) || !items.length){ alert('Ese archivo no tiene movimientos para conciliar.'); fileInput.value=''; return; }
-      pending = classify(items);
       fileInput.value = '';
-      openModal();
+      openConciliation(items);
     };
     reader.readAsText(file);
   });
@@ -3529,6 +3640,107 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
 
   renderTransfers();
+
+  // ---- Bandeja de recibos (Google Apps Script propio) ----
+  // El enlace y la clave viven solo en localStorage: nunca van en data, la sincronización ni el respaldo.
+  const CFG = 'presupuesto-recibos-cfg', CACHE = 'presupuesto-recibos-cache', ACKS = 'presupuesto-recibos-listos';
+  const EVERY = 6 * 3600 * 1000;
+  const lsGet = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } };
+  const lsSet = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+  const inboxCfg = () => { const c = lsGet(CFG, null); return c && c.url && c.key ? c : null; };
+  const inboxItems = () => { const done = new Set(lsGet(ACKS, [])); return (lsGet(CACHE, {}).items || []).filter(i => !done.has(i.ref)); };
+  let inboxBusy = false;
+
+  function renderInbox(msg){
+    const cfg = inboxCfg(), n = cfg ? inboxItems().length : 0;
+    const label = `${n} recibo${n === 1 ? '' : 's'} por revisar`;
+    document.getElementById('inboxStamp').textContent = !cfg ? 'SIN CONFIGURAR' : n ? label : 'AL DÍA';
+    const banner = document.getElementById('inboxBanner');
+    banner.hidden = !n; banner.textContent = '🧾 ' + label;
+    document.getElementById('btnInboxReview').disabled = !n;
+    document.getElementById('btnInboxReview').style.opacity = n ? 1 : .5;
+    document.getElementById('btnInboxFetch').disabled = !cfg || inboxBusy;
+    document.getElementById('btnInboxFetch').style.opacity = cfg ? 1 : .5;
+    if(msg) document.getElementById('inboxMsg').textContent = msg;
+  }
+  async function inboxCall(params){
+    const cfg = inboxCfg();
+    const u = new URL(cfg.url);
+    Object.entries({ ...params, key: cfg.key }).forEach(([k,v]) => u.searchParams.set(k, v));
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
+    try{
+      const res = await fetch(u, { credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', redirect:'follow', signal:c.signal });
+      const j = JSON.parse(await res.text());
+      if(!j || !j.ok) throw new Error(j && j.error === 'clave' ? 'clave' : 'respuesta');
+      return j;
+    } finally { clearTimeout(t); }
+  }
+  function cleanInboxItem(i){
+    if(!i || typeof i.ref !== 'string' || !i.ref) return null;
+    const amount = Math.abs(Number(i.amount)), txt = (v) => String(v == null ? '' : v).slice(0,140);
+    if(!isFinite(amount) || !amount || !/^\d{4}-\d{2}-\d{2}$/.test(i.date || '')) return null;
+    return { ref:i.ref, kind: ['expense','income','transfer'].includes(i.kind) ? i.kind : 'expense', date:i.date, name:txt(i.name) || 'Recibo',
+      amount, category:txt(i.category) || 'Otro', paidBy: ['Yo','Esposa','Compartido'].includes(i.paidBy) ? i.paidBy : 'Yo',
+      account:txt(i.account), from:txt(i.from), to:txt(i.to), note:txt(i.note) };
+  }
+  async function sendAcks(){
+    let refs = lsGet(ACKS, []);
+    while(refs.length){
+      const part = refs.slice(0, 30);
+      await inboxCall({ action:'ack', refs: part.join(',') });
+      // ya no están pendientes en el correo: se quitan también de la copia de aquí
+      const c = lsGet(CACHE, {}); c.items = (c.items || []).filter(i => !part.includes(i.ref)); lsSet(CACHE, c);
+      refs = lsGet(ACKS, []).filter(r => !part.includes(r)); lsSet(ACKS, refs);
+    }
+  }
+  async function fetchInbox(manual){
+    if(inboxBusy || !inboxCfg()) return;
+    if(!manual && Date.now() - (lsGet(CACHE, {}).at || 0) < EVERY && !lsGet(ACKS, []).length) return;
+    inboxBusy = true; renderInbox(manual ? 'Buscando recibos…' : '');
+    let msg = '';
+    try{
+      await sendAcks();
+      if(manual || Date.now() - (lsGet(CACHE, {}).at || 0) >= EVERY){
+        const j = await inboxCall({ action:'list' });
+        lsSet(CACHE, { at: Date.now(), items: (Array.isArray(j.items) ? j.items : []).slice(0,300).map(cleanInboxItem).filter(Boolean) });
+      }
+      msg = inboxItems().length ? 'Toca Revisar para decidir qué entra al presupuesto.' : 'No hay recibos nuevos.';
+    }catch(e){
+      msg = e.message === 'clave' ? 'La clave no es correcta. Revísala en Configurar.' : 'No se pudo leer la bandeja. Revisa el internet y el enlace. Lo pendiente sigue guardado.';
+    }
+    inboxBusy = false; renderInbox(msg);
+  }
+  function markHandled(refs){
+    if(!refs.length) return;
+    lsSet(ACKS, [...new Set([...lsGet(ACKS, []), ...refs])]);
+    renderInbox();
+    if(!inboxBusy) sendAcks().catch(() => {}).then(() => renderInbox());
+  }
+  function reviewInbox(){ openConciliation(inboxItems(), { onApplied: markHandled, onDismiss: (ref) => markHandled([ref]) }); }
+  document.getElementById('btnInboxReview').addEventListener('click', reviewInbox);
+  document.getElementById('inboxBanner').addEventListener('click', reviewInbox);
+  document.getElementById('btnInboxFetch').addEventListener('click', () => fetchInbox(true));
+  document.getElementById('formInbox').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, url = f.url.value.trim().split(/[?#]/)[0], key = f.key.value.trim();
+    if(!url && !key){ [CFG, CACHE, ACKS].forEach(k => { try{ localStorage.removeItem(k); }catch(err){} }); renderInbox('Bandeja apagada en este teléfono.'); return; }
+    if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(url)){ renderInbox('Ese enlace no es de tu script. Debe empezar con https://script.google.com/macros/s/ y terminar en /exec.'); return; }
+    if(!key){ renderInbox('Falta la clave.'); return; }
+    lsSet(CFG, { url, key });
+    document.getElementById('inboxSettings').open = false;
+    fetchInbox(true);
+  });
+  { const c = inboxCfg(); if(c){ const f = document.getElementById('formInbox'); f.url.value = c.url; f.key.value = c.key; } }
+  renderInbox();
+  fetchInbox(false);
+
+  // ---- Lo que puede usar finanzas-plus.js ----
+  window.PF = {
+    get data(){ return data; },
+    save: () => scheduleSave(),
+    render: () => render(),
+    fmt, escapeHtml, getOccurrenceDays, isActiveInMonth, titleCase, openConciliation
+  };
 })();
 </script>
 
@@ -3539,5 +3751,7 @@ window.getExpenseWeekday = function(dateValue){
   return isNaN(d) ? '' : ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()];
 };
 </script>
+<script src="./finanzas-plus.js"></script>
+<script>renderPlus();</script>
 </body>
 </html>

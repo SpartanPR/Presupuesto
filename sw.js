@@ -1,12 +1,18 @@
 // Service worker de Presupuesto Familiar.
 // Para publicar una versión nueva de la app, cambia VERSION (o solo sube el index.html: se recarga solo desde la red).
-const VERSION = 'v3-2026-11-13';
+const VERSION = 'v4-2026-12-26';
 const CACHE = 'presupuesto-' + VERSION;
 const SHELL = ['./', './index.html', './esposa.html', './manifest.webmanifest', './manifest-esposa.webmanifest',
                './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
+// Si uno de estos falta al instalar, la instalación sigue; al abrir el app se vuelven a pedir a la red.
+const SCRIPTS = ['./sync-merge.js', './finanzas-plus.js'];
+// Solo la caché de esta app: en el mismo dominio viven otras apps con las suyas.
+const own = (req, opt) => caches.open(CACHE).then((c) => c.match(req, opt));
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE).then((c) =>
+    c.addAll(SHELL).then(() => Promise.all(SCRIPTS.map((u) => c.add(u).catch(() => {}))))));
 });
 
 self.addEventListener('message', (event) => {
@@ -16,7 +22,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('presupuesto-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -32,8 +38,18 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req, { cache: 'no-cache' })
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })
-        .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+        .catch(() => own(req, { ignoreSearch: true }).then((r) => r || own('./index.html')))
+    );
+    return;
+  }
+
+  // Código compartido: también primero la red, para que nunca se mezcle una página nueva con un .js viejo.
+  if (url.origin === self.location.origin && url.pathname.endsWith('.js')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+        .catch(() => own(req).then((r) => r || Response.error()))
     );
     return;
   }
@@ -43,7 +59,7 @@ self.addEventListener('fetch', (event) => {
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (sameOrigin || isFont) {
     event.respondWith(
-      caches.match(req).then((cached) => {
+      own(req).then((cached) => {
         const net = fetch(req).then((res) => {
           if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
           return res;

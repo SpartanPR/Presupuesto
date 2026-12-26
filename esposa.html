@@ -110,6 +110,13 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
 [style*="font-family:'IBM Plex Mono'"],[style*="IBM Plex Mono"]{font-family:var(--body)!important}
 [style*="text-transform:uppercase"]{text-transform:none!important; letter-spacing:0!important}
 .bar-bg{background:var(--surface-2)!important; border-radius:99px!important} .bar-fill{border-radius:99px!important}
+/* formulario rápido */
+.add-btns{display:flex; gap:10px; padding:14px}
+#formAdd{gap:12px; padding:0 14px 14px; grid-template-columns:1fr}
+#formAdd label{font-size:13px; color:var(--muted); display:block}
+#formAdd input,#formAdd select{width:100%; margin:4px 0 0; padding:10px}
+/* casilla con área de toque de 44px */
+.checklist-checkbox{position:relative} .checklist-checkbox::after{content:''; position:absolute; inset:-10px}
 </style>
 </head>
 <body>
@@ -142,6 +149,22 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
     <div class="totalline" style="margin-top:-6px;">
       <span>Gastado del mes</span>
       <span id="totalSpentLine" style="color:var(--rust-dk);font-weight:600;">$0.00</span>
+    </div>
+
+    <div class="card" id="addCard">
+      <div class="add-btns">
+        <button class="btn" type="button" id="btnAddExpense" aria-expanded="false">+ Añadir gasto</button>
+        <button class="btn btn-outline" type="button" id="btnAddIncome" aria-expanded="false">+ Añadir ingreso</button>
+      </div>
+      <form id="formAdd" style="display:none;">
+        <label>Cantidad<input type="number" name="amount" inputmode="decimal" step="0.01" min="0.01" placeholder="$" required></label>
+        <label>Descripción<input type="text" name="name" required></label>
+        <label>Categoría<input type="text" name="category" list="catListEsposa" placeholder="Ej. Comida"></label>
+        <label>Fecha<input type="date" name="date" required></label>
+        <label><span id="addWhoLabel">Quién pagó</span><select name="who"><option value="Esposa">Esposa</option><option value="Yo">Esposo</option><option value="Compartido">Compartido</option></select></label>
+        <button class="btn" type="submit" id="btnAddSave">Guardar gasto</button>
+      </form>
+      <datalist id="catListEsposa"></datalist>
     </div>
 
     <div class="card" id="paymentsCard">
@@ -177,23 +200,33 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
 
 </main>
 
+<script src="./sync-merge.js"></script>
 <script>
   const SYNC_ID_KEY = 'presupuesto-sync-id';
   let syncId = null;
-  try{ syncId = localStorage.getItem(SYNC_ID_KEY) || null; }catch(e){}
+  try{ syncId = SyncMerge.cleanCode(localStorage.getItem(SYNC_ID_KEY)) || null; }catch(e){}
 
-  let data = { incomes: [], expenses: [], subscriptions: [], recurringIncomes: [], budget: null, categoryBudgets: {}, savingGoal: 0 };
-  const currentMonth = new Date().toISOString().slice(0,7);
+  // Copia en este teléfono: abre sin internet y guarda lo que se marque hasta poder enviarlo.
+  const STORAGE_KEY = 'presupuesto-esposa-data';
+  const localYm = SyncMerge.ym, localYmd = SyncMerge.ymd;
+  let data = SyncMerge.emptyDoc();
+  let currentMonth = localYm();
+  function saveLocal(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }catch(e){ return false; } }
+  try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) SyncMerge.applyInto(data, SyncMerge.normalize(JSON.parse(raw))); }catch(e){}
+  const syncer = SyncMerge.createClient({
+    key: STORAGE_KEY, getId: () => syncId, getData: () => data, save: saveLocal, onApply: () => render()
+  });
+  syncer.loaded();
 
   const fmt = (n) => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
   const monthNamesFull = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   function monthLabel(ym){ const [y,m]=ym.split('-').map(Number); return monthNamesFull[m-1]+' '+y; }
   function normCat(str){ return (str||'').trim().toLowerCase(); }
   function titleCase(str){ return (str||'').trim().split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' '); }
-  function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+  function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str==null?'':str; return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   function daysInMonthOf(ym){ const [y,m]=ym.split('-').map(Number); return new Date(y,m,0).getDate(); }
 
-  function getOccurrenceDays(ym, frequency, payDay, payMonth){
+  function getOccurrenceDays(ym, frequency, payDay, payMonth, anchorDate){
     const [y,m] = ym.split('-').map(Number);
     const daysInMonth = daysInMonthOf(ym);
     if(frequency === 'yearly'){
@@ -205,6 +238,13 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
     if(frequency === 'monthly'){
       const day = (payDay != null && payDay !== '') ? Math.min(Number(payDay), daysInMonth) : 1;
       return [day];
+    }
+    if(frequency === 'biweekly' && /^\d{4}-\d{2}-\d{2}$/.test(anchorDate || '')){
+      const [ay,am,ad] = anchorDate.split('-').map(Number);
+      const anchor = Date.UTC(ay, am-1, ad) / 86400000, first = Date.UTC(y, m-1, 1) / 86400000;
+      const out = [];
+      for(let d=1; d<=daysInMonth; d++){ if((first + d - 1 - anchor) % 14 === 0) out.push(d); }
+      return out;
     }
     const weekday = (payDay != null && payDay !== '') ? Number(payDay) : 5;
     const matches = [];
@@ -222,8 +262,8 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
 
   function accruedInfo(item, ym){
     if(!isActiveInMonth(item, ym)) return { ...ZERO_INFO };
-    const days = getOccurrenceDays(ym, item.frequency||'monthly', item.payDay, item.payMonth);
-    const todayYm = new Date().toISOString().slice(0,7);
+    const days = getOccurrenceDays(ym, item.frequency||'monthly', item.payDay, item.payMonth, item.anchorDate);
+    const todayYm = localYm();
     let occurred;
     if(ym < todayYm) occurred = days.length;
     else if(ym > todayYm) occurred = 0;
@@ -235,11 +275,14 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
     if(!isActiveInMonth(item, ym)) return { ...ZERO_INFO };
     const freq = item.frequency || 'monthly';
     if(freq !== 'monthly' && freq !== 'yearly') return accruedInfo(item, ym);
-    const days = getOccurrenceDays(ym, freq, item.payDay, item.payMonth);
+    const days = getOccurrenceDays(ym, freq, item.payDay, item.payMonth, item.anchorDate);
     const confirmations = item.confirmations || {};
     const occurred = (days.length > 0 && confirmations[ym]) ? 1 : 0;
     return { occurred, total: days.length, amount: Number(item.amount)*occurred, fullAmount: Number(item.amount)*days.length };
   }
+
+  // Igual que en la app principal: lo no garantizado (ej. renta) cuenta solo cuando se confirma.
+  function incomeInfo(item, ym){ return item.requiresConfirmation ? confirmedInfo(item, ym) : accruedInfo(item, ym); }
 
   function parseCatBudgetName(catName){
     const m = catName.match(/^Gasolina\s+(Kia|Mazda|Otro)$/i);
@@ -254,45 +297,25 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
     if(b) b.textContent = text;
   }
 
-  // ---- Sync ----
-  async function pullFromRemote(){
-    if(!syncId) return false;
-    try{
-      const res = await fetch('https://jsonblob.com/api/jsonBlob/' + syncId, { headers:{'Accept':'application/json'} });
-      if(!res.ok) { setStatus(res.status===404 ? 'Código no encontrado.' : `No se pudo leer (error ${res.status})`); return false; }
-      const text = await res.text();
-      if(!text) return false;
-      const parsed = JSON.parse(text);
-      data.incomes = parsed.incomes || [];
-      data.expenses = parsed.expenses || [];
-      data.subscriptions = parsed.subscriptions || [];
-      data.recurringIncomes = parsed.recurringIncomes || [];
-      data.budget = parsed.budget != null ? parsed.budget : null;
-      data.categoryBudgets = parsed.categoryBudgets || {};
-      data.savingGoal = parsed.savingGoal != null ? parsed.savingGoal : 0;
-      setStatus('Actualizado ✓');
-      setTimeout(()=>{ if(document.getElementById('statusMsg').textContent==='Actualizado ✓') setStatus(''); }, 1500);
-      return true;
-    }catch(e){
-      setStatus('Sin conexión — mostrando los últimos datos.');
-      return false;
-    }
+  // ---- Sync: siempre junta con lo compartido, nunca lo reemplaza (ver sync-merge.js) ----
+  function flash(text){ setStatus(text); setTimeout(()=>{ if(document.getElementById('statusMsg').textContent===text) setStatus(''); }, 1800); }
+  async function syncNow(okText){
+    if(!syncId) return { ok:false, state:'off' };
+    const r = await syncer.sync();
+    const waiting = syncer.pending() ? ' Lo que marcaste está guardado aquí y se envía solo.' : '';
+    if(r.ok){ if(okText) flash(okText); else if(/^(Sin conexión|No se pudo sincronizar)/.test(document.getElementById('statusMsg').textContent)) setStatus(''); }
+    else if(r.state === 'missing') setStatus('Código no encontrado. Puede haber expirado: pídele uno nuevo.' + waiting);
+    else if(r.state === 'offline') setStatus('Sin conexión — mostrando los últimos datos.' + waiting);
+    else if(r.state === 'invalid') setStatus('El servidor devolvió algo que no se puede leer. No se cambió nada.');
+    else if(r.state !== 'off') setStatus(`No se pudo sincronizar (error ${r.status || ''}).` + waiting);
+    return r;
   }
-
-  async function pushToRemote(){
-    if(!syncId) return false;
-    try{
-      const res = await fetch('https://jsonblob.com/api/jsonBlob/' + syncId, {
-        method:'PUT', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data)
-      });
-      if(!res.ok){ setStatus(`No se pudo guardar (error ${res.status})`); return false; }
-      setStatus('Guardado ✓');
-      setTimeout(()=>{ if(document.getElementById('statusMsg').textContent==='Guardado ✓') setStatus(''); }, 1500);
-      return true;
-    }catch(e){
-      setStatus('No se pudo guardar (sin internet?)');
-      return false;
-    }
+  function saveChange(){
+    syncer.commit();
+    const ok = saveLocal();
+    render();
+    setStatus(ok ? 'Guardando…' : 'Este teléfono no pudo guardar.');
+    return syncNow('Guardado ✓');
   }
 
   function showConnectScreen(){
@@ -305,26 +328,64 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
   }
 
   document.getElementById('btnConnect').addEventListener('click', async () => {
-    const code = document.getElementById('connectCodeInput').value.trim();
-    if(!code) return;
-    syncId = code.split('/').filter(Boolean).pop();
-    try{ localStorage.setItem(SYNC_ID_KEY, syncId); }catch(e){}
+    const code = SyncMerge.cleanCode(document.getElementById('connectCodeInput').value);
+    if(!code){ setStatus('Pega el código completo.'); return; }
+    syncId = code;
+    syncer.freshConnect(code);
     setStatus('Conectando…');
-    const ok = await pullFromRemote();
-    if(ok){ showMainScreen(); render(); } else { setStatus('No se pudo conectar. Revisa el código.'); }
+    const r = await syncNow('Actualizado ✓');
+    if(r.ok){ try{ localStorage.setItem(SYNC_ID_KEY, code); }catch(e){} showMainScreen(); render(); }
+    else { syncId = null; if(r.state !== 'offline') setStatus('No se pudo conectar. Revisa el código.'); else setStatus('No hay internet. Intenta otra vez.'); }
   });
 
   document.getElementById('btnRefresh').addEventListener('click', async () => {
     setStatus('Actualizando…');
-    await pullFromRemote();
+    await syncNow('Actualizado ✓');
     render();
   });
 
   document.getElementById('btnDisconnect').addEventListener('click', () => {
-    if(!confirm('¿Desconectar este código? Puedes volver a conectarlo cuando quieras.')) return;
-    try{ localStorage.removeItem(SYNC_ID_KEY); }catch(e){}
+    const extra = syncer.pending() ? '\n\nOJO: hay cambios que todavía no se han enviado y se perderían.' : '';
+    if(!confirm('¿Desconectar este código? Puedes volver a conectarlo cuando quieras.' + extra)) return;
+    try{ localStorage.removeItem(SYNC_ID_KEY); localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    syncer.forget();
+    SyncMerge.applyInto(data, SyncMerge.emptyDoc());
+    syncer.loaded();
     syncId = null;
     showConnectScreen();
+  });
+
+  // ---- Añadir gasto / ingreso (misma forma de datos que la app principal) ----
+  const newId = (p) => p + Date.now() + Math.random().toString(36).slice(2,6);
+  let addKind = null;
+  function openAdd(kind){
+    const f = document.getElementById('formAdd'), isExp = kind === 'expense';
+    addKind = addKind === kind ? null : kind;
+    f.style.display = addKind ? 'grid' : 'none';
+    document.getElementById('btnAddExpense').setAttribute('aria-expanded', addKind === 'expense');
+    document.getElementById('btnAddIncome').setAttribute('aria-expanded', addKind === 'income');
+    if(!addKind) return;
+    f.reset();
+    f.date.value = localYmd();
+    f.who.value = 'Esposa';
+    f.category.parentElement.style.display = isExp ? '' : 'none';
+    f.category.required = isExp;
+    document.getElementById('addWhoLabel').textContent = isExp ? 'Quién pagó' : 'Quién lo recibió';
+    f.name.placeholder = isExp ? 'Ej. Supermercado' : 'Ej. Sueldo, reembolso';
+    document.getElementById('btnAddSave').textContent = isExp ? 'Guardar gasto' : 'Guardar ingreso';
+    f.amount.focus();
+  }
+  document.getElementById('btnAddExpense').addEventListener('click', () => openAdd('expense'));
+  document.getElementById('btnAddIncome').addEventListener('click', () => openAdd('income'));
+  document.getElementById('formAdd').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, name = f.name.value.trim(), amount = parseFloat(f.amount.value), date = f.date.value || localYmd(), who = f.who.value;
+    if(!name || isNaN(amount) || amount <= 0) return;
+    const month = date.slice(0,7);
+    if(addKind === 'expense') data.expenses.push({ id:newId('e'), name, category: titleCase(f.category.value) || 'Otro', amount, frequency:'once', vehicle:'', gallons:null, priceGal:null, paidBy:who, month, date });
+    else data.incomes.push({ id:newId('i'), name, person: who === 'Compartido' ? 'Otro' : who, receivedBy:who, amount, month, date });
+    openAdd(addKind);
+    saveChange();
   });
 
   // ---- Render ----
@@ -335,7 +396,7 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
     const incomesThisMonth = data.incomes.filter(i => i.month === currentMonth);
 
     const totalIn = incomesThisMonth.reduce((s,i)=>s+Number(i.amount),0) +
-      data.recurringIncomes.reduce((s,i)=> s + accruedInfo(i, currentMonth).amount, 0);
+      data.recurringIncomes.reduce((s,i)=> s + incomeInfo(i, currentMonth).amount, 0);
     const totalOut = expensesThisMonth.reduce((s,e)=>s+Number(e.amount),0) +
       data.subscriptions.reduce((s,sub)=> s + confirmedInfo(sub, currentMonth).amount, 0);
     document.getElementById('totalIncomeLine').textContent = fmt(totalIn);
@@ -378,7 +439,7 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
       const li = document.createElement('li');
       const boxClass = confirmedDate ? 'done' : (urgent ? 'urgent' : '');
       li.innerHTML = `
-        <div class="checklist-checkbox ${boxClass}" data-sub-id="${item.id}">✓</div>
+        <div class="checklist-checkbox ${boxClass}" data-sub-id="${escapeHtml(item.id)}">✓</div>
         <div class="entry-name">${escapeHtml(item.name)}<span class="meta">${escapeHtml(item.category)} · ${fmt(item.amount)}</span></div>
         <div class="due-label" style="color:${urgent && !confirmedDate ? 'var(--rust-dk)' : 'var(--muted)'};">${dueLabel}</div>
       `;
@@ -390,11 +451,11 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
         const sub = data.subscriptions.find(s => s.id === box.dataset.subId);
         if(!sub) return;
         if(!sub.confirmations) sub.confirmations = {};
-        if(sub.confirmations[currentMonth]) delete sub.confirmations[currentMonth];
-        else sub.confirmations[currentMonth] = new Date().toISOString();
-        render();
-        setStatus('Guardando…');
-        await pushToRemote();
+        if(sub.confirmations[currentMonth]){
+          if(!confirm(`¿Quitar la confirmación de "${sub.name}"? Volverá a salir pendiente.`)) return;
+          delete sub.confirmations[currentMonth];
+        } else sub.confirmations[currentMonth] = new Date().toISOString();
+        await saveChange();
       });
     });
 
@@ -425,6 +486,9 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
       `;
       catList.appendChild(row);
     });
+
+    // Categorías que ya usan, para escoger rápido
+    document.getElementById('catListEsposa').innerHTML = [...new Set([...data.expenses, ...data.subscriptions].map(x => titleCase(x.category)).concat(Object.keys(data.categoryBudgets)).filter(Boolean))].sort().map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
 
     // ---- En Qué se ha Gastado (detalle de gastos únicos del mes) ----
     const expList = document.getElementById('expensesList');
@@ -457,25 +521,15 @@ input,select{min-height:46px; font-size:16px!important; border-radius:12px!impor
 
   // ---- Init ----
   (async function init(){
-    try{
-      if(syncId){
-        setStatus('Conectando…');
-        const ok = await pullFromRemote();
-        if(ok){
-          showMainScreen();
-          render();
-          setInterval(async () => { await pullFromRemote(); render(); }, 20000);
-        } else {
-          showMainScreen();
-          render();
-        }
-      } else {
-        showConnectScreen();
-      }
-    }catch(err){
-      showConnectScreen();
-      setStatus('Hubo un problema cargando. Intenta pegar tu código de nuevo.');
-    }
+    if(!syncId){ showConnectScreen(); }
+    else { showMainScreen(); render(); setStatus('Conectando…'); await syncNow('Actualizado ✓'); render(); }
+    const tick = async () => {
+      if(localYm() !== currentMonth){ currentMonth = localYm(); render(); }
+      if(syncId) await syncNow();
+    };
+    setInterval(tick, 20000);
+    window.addEventListener('online', tick);
+    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') tick(); });
   })();
 </script>
 
