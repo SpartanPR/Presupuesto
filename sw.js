@@ -1,6 +1,6 @@
 // Service worker de Presupuesto Familiar.
 // Para publicar una versión nueva de la app, cambia VERSION (o solo sube el index.html: se recarga solo desde la red).
-const VERSION = 'v4-2026-12-26';
+const VERSION = 'v5-2026-12-26';
 const CACHE = 'presupuesto-' + VERSION;
 const SHELL = ['./', './index.html', './esposa.html', './manifest.webmanifest', './manifest-esposa.webmanifest',
                './icon-192.png', './icon-512.png', './icon-maskable-512.png'];

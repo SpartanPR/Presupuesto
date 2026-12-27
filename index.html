@@ -3364,7 +3364,9 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 // compara cada movimiento con lo que ya está en el app y te deja aprobar qué entra.
 // Formato: { "type":"conciliacion", "items":[ { "ref","kind":"expense|income|transfer",
 //   "date":"YYYY-MM-DD", "name", "amount", "category", "paidBy":"Yo|Esposa",
-//   "account", "from", "to", "note" } ] }
+//   "account", "from", "to", "note" } ],
+//   "fijos": [ { "name", "words":["netflix"], "amount", "payDay":28, "category", "paidBy", "from":"AAAA-MM", "note" } ] }  (opcional)
+// "fijos" son pagos que caen siempre el mismo día: se revisan primero y luego los movimientos.
 (function(){
   const css = document.createElement('style');
   css.textContent = `
@@ -3449,8 +3451,11 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     && Math.abs(o.amount - it.amount) < 0.01 && dayDiff(o.date, it.date) <= 3 && sourceOf(o, it) === 'other');
   const shareWord = (a, b) => { const w = (s) => normCat(s).split(/[^a-z0-9áéíóúñ]+/).filter(x => x.length > 3); const B = w(b); return w(a).some(x => B.includes(x)); };
 
+  // En cobros de $1 o $2, un dólar de diferencia ya es otro pago.
+  const tolFor = (a) => Math.max(a * 0.02, Math.min(1, a * 0.05));
+
   function classify(items){
-    const used = new Set(), seenRefs = new Set();
+    const used = new Set(), seenRefs = new Set(), usedRec = new Set();
     const out = [];
     items.forEach((raw, idx) => {
       const it = {
@@ -3467,7 +3472,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
       if(!it.date || !it.amount){ return; }
       if(raw.ref){ if(seenRefs.has(raw.ref)) return; seenRefs.add(raw.ref); }
       const ym = it.date.slice(0,7);
-      const tol = Math.max(1, it.amount * 0.02);
+      const tol = tolFor(it.amount);
 
       if(it.kind === 'transfer'){
         const all = data.transfers || [];
@@ -3500,12 +3505,18 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
 
       // ¿Es un recurrente (suscripción / pago fijo / sueldo)?
       const recPool = it.kind === 'income' ? data.recurringIncomes : data.subscriptions;
-      const rec = recPool.find(s => isActiveInMonth(s, ym) && Math.abs(Number(s.amount) - it.amount) <= tol);
+      // Tiene que parecerse el nombre; si no, solo vale el monto exacto cerca de su día. Un mismo pago fijo cuenta una vez al mes.
+      const recName = (s) => s.name + ' ' + (s.alias || '');
+      const nearDay = (s) => getOccurrenceDays(ym, s.frequency || 'monthly', s.payDay, s.payMonth, s.anchorDate).some(d => Math.abs(d - Number(it.date.slice(8))) <= 4);
+      const rec = recPool.filter(s => { const df = Math.abs(Number(s.amount) - it.amount);
+          return isActiveInMonth(s, ym) && df <= tol && !usedRec.has(s.id + ym) && (shareWord(recName(s), it.name) || (df < 0.01 && nearDay(s))); })
+        .sort((a,b) => shareWord(recName(b), it.name) - shareWord(recName(a), it.name) || Math.abs(Number(a.amount) - it.amount) - Math.abs(Number(b.amount) - it.amount))[0];
       if(rec){
         const freq = rec.frequency || 'monthly';
+        if(freq === 'monthly' || freq === 'yearly') usedRec.add(rec.id + ym);
         const needsConfirm = it.kind === 'income' ? !!rec.requiresConfirmation : (freq === 'monthly' || freq === 'yearly');
         const already = !needsConfirm || (rec.confirmations || {})[ym];
-        out.push({ ...it, status: !already ? 'recurrente' : shareWord(rec.name, it.name) ? 'existe' : 'parecido', rec, ym });
+        out.push({ ...it, status: !already ? 'recurrente' : shareWord(recName(rec), it.name) ? 'existe' : 'parecido', rec, ym });
         return;
       }
       const twin = twinInBatch(out, it);
@@ -3566,7 +3577,87 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     modal.classList.add('open');
   }
 
-  function closeModal(){ modal.classList.remove('open'); pending = []; onApplied = null; onDismiss = null; }
+  function closeModal(){ modal.classList.remove('open'); pending = []; onApplied = null; onDismiss = null; fixedStep = null; setHead('Conciliación', 'Aplicar'); }
+
+  // ---- Días fijos de pago ----
+  let fixedStep = null;
+  function setHead(title, btn){ modal.querySelector('.modal-head h2').textContent = title; document.getElementById('concApply').textContent = btn; }
+
+  // Busca a qué pago fijo del app corresponde cada uno: por nombre (y monto razonable) o, si no, por monto casi igual.
+  function matchFixed(list){
+    const subs = data.subscriptions.filter(s => (s.frequency || 'monthly') === 'monthly' && isActiveInMonth(s, currentRealMonth()));
+    const pairs = [];
+    list.forEach((f, i) => subs.forEach(s => {
+      const diff = Math.abs(Number(s.amount) - f.amount) / f.amount, name = normCat(s.name);
+      const byName = f.words.some(w => (' ' + name.replace(/[^a-z0-9áéíóúñ+]+/g,' ') + ' ').includes(' ' + w + ' '));
+      if(byName && diff <= 0.35) pairs.push({ i, s, score: diff });
+      else if(Math.abs(Number(s.amount) - f.amount) <= Math.min(tolFor(f.amount), 1)) pairs.push({ i, s, score: 1 + diff });
+    }));
+    pairs.sort((a,b) => a.score - b.score);
+    const out = {}, used = new Set();
+    pairs.forEach(p => { if(out[p.i] || used.has(p.s.id)) return; out[p.i] = p.s; used.add(p.s.id); });
+    return out;
+  }
+  const currentRealMonth = () => SyncMerge.ym();
+
+  function cleanFixed(raw){
+    return (Array.isArray(raw) ? raw : []).map(f => ({
+      name: String((f && f.name) || '').slice(0,80), amount: Math.abs(Number(f && f.amount)) || 0, payDay: Math.round(Number(f && f.payDay)),
+      words: (Array.isArray(f && f.words) ? f.words : []).map(w => normCat(String(w))).filter(Boolean),
+      category: titleCase(String((f && f.category) || 'Otro')), paidBy: ['Yo','Esposa','Compartido'].includes(f && f.paidBy) ? f.paidBy : 'Yo',
+      from: /^\d{4}-\d{2}$/.test((f && f.from) || '') ? f.from : null, note: String((f && f.note) || '').slice(0,160)
+    })).filter(f => f.name && f.amount && f.payDay >= 1 && f.payDay <= 31);
+  }
+
+  function openFixed(list, items){
+    closeModal();
+    fixedStep = { list, items };
+    const found = matchFixed(list);
+    const subs = data.subscriptions.filter(s => (s.frequency || 'monthly') === 'monthly').sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    document.getElementById('concBody').innerHTML = `<div class="conc-sum">Pagos que caen siempre el mismo día. Revisa a cuál de los tuyos corresponde cada uno; después verás los movimientos.</div>` +
+      list.map((f, i) => `<div class="conc-row"><div class="conc-main">
+        <div class="conc-name">${escapeHtml(f.name)} · día ${f.payDay}</div>
+        ${f.note ? `<div class="conc-meta">${escapeHtml(f.note)}</div>` : ''}
+        <select class="conc-cat" data-fix="${i}" aria-label="Pago fijo para ${escapeHtml(f.name)}">
+          <option value="">No tocar</option>
+          <option value="+" ${found[i] ? '' : 'selected'}>Añadirlo como pago fijo nuevo</option>
+          ${subs.map(s => `<option value="s:${escapeHtml(s.id)}" ${found[i] && found[i].id === s.id ? 'selected' : ''}>Actualizar: ${escapeHtml(s.name)} (${fmt(s.amount)})</option>`).join('')}
+        </select><div class="conc-meta" data-fix-info="${i}" style="margin-top:4px;"></div></div>
+        <div class="conc-amt">${fmt(f.amount)}</div></div>`).join('');
+    const info = (sel) => {
+      const f = list[Number(sel.dataset.fix)], s = data.subscriptions.find(x => 's:' + x.id === sel.value), ch = [];
+      if(s){
+        if(Number(s.payDay || 1) !== f.payDay || s.payDay == null || s.payDay === '') ch.push(`día ${s.payDay || 'sin poner'} → ${f.payDay}`);
+        if(Math.abs(Number(s.amount) - f.amount) >= 0.005) ch.push(`${fmt(s.amount)} → ${fmt(f.amount)}`);
+      }
+      modal.querySelector(`[data-fix-info="${sel.dataset.fix}"]`).textContent = !sel.value ? '' : sel.value === '+' ? `Se añade a Recurrentes (${f.category})` : ch.length ? 'Cambia: ' + ch.join(' · ') : 'Ya está bien';
+    };
+    modal.querySelectorAll('[data-fix]').forEach(sel => { info(sel); sel.addEventListener('change', () => info(sel)); });
+    setHead('Días de pago', items.length ? 'Guardar y seguir' : 'Guardar');
+    modal.classList.add('open');
+  }
+
+  function applyFixed(){
+    const { list, items } = fixedStep, picks = [...modal.querySelectorAll('[data-fix]')].map(s => s.value);
+    const chosen = picks.filter(v => v.startsWith('s:'));
+    if(new Set(chosen).size !== chosen.length){ alert('Escogiste el mismo pago fijo dos veces. Cambia uno.'); return; }
+    let upd = 0, add = 0;
+    list.forEach((f, i) => {
+      const v = picks[i];
+      if(v === '+'){
+        data.subscriptions.push({ id:'s' + Date.now() + Math.random().toString(36).slice(2,6), name:f.name, category:f.category, amount:f.amount, paidBy:f.paidBy, frequency:'monthly', payDay:String(f.payDay), payMonth:null, anchorDate:null, activeFrom:f.from || currentRealMonth(), activeUntil:null });
+        add++;
+      } else if(v){
+        const s = data.subscriptions.find(x => 's:' + x.id === v);
+        if(!s) return;
+        if(Number(s.payDay) !== f.payDay || Math.abs(Number(s.amount) - f.amount) >= 0.005){ s.payDay = String(f.payDay); s.amount = f.amount; upd++; }
+        s.alias = f.name; // para reconocer sus cobros aunque en el app se llame distinto
+      }
+    });
+    closeModal();
+    render(); scheduleSave();
+    if(!openConciliation(items)) setTimeout(() => alert(`Listo: ${upd} pago(s) fijo(s) actualizado(s), ${add} añadido(s).`), 50);
+  }
 
   // items: mismo formato del archivo. opt.onApplied(refs) y opt.onDismiss(ref) son opcionales.
   function openConciliation(items, opt){
@@ -3627,14 +3718,15 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     reader.onload = () => {
       let parsed;
       try{ parsed = JSON.parse(reader.result); }catch(err){ alert('Ese archivo no es JSON válido.'); fileInput.value=''; return; }
-      const items = Array.isArray(parsed) ? parsed : parsed.items;
-      if(!Array.isArray(items) || !items.length){ alert('Ese archivo no tiene movimientos para conciliar.'); fileInput.value=''; return; }
+      const items = Array.isArray(parsed) ? parsed : (parsed && parsed.items) || [];
+      const fixed = cleanFixed(parsed && parsed.fijos);
+      if(!Array.isArray(items) || (!items.length && !fixed.length)){ alert('Ese archivo no tiene movimientos para conciliar.'); fileInput.value=''; return; }
       fileInput.value = '';
-      openConciliation(items);
+      if(fixed.length) openFixed(fixed, items); else openConciliation(items);
     };
     reader.readAsText(file);
   });
-  document.getElementById('concApply').addEventListener('click', apply);
+  document.getElementById('concApply').addEventListener('click', () => fixedStep ? applyFixed() : apply());
   document.getElementById('concCancel').addEventListener('click', closeModal);
   document.getElementById('concClose').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
