@@ -1,12 +1,12 @@
 // Service worker de Presupuesto Familiar.
 // Para publicar una versión nueva de la app, cambia VERSION (o solo sube el index.html: se recarga solo desde la red).
-const VERSION = 'v5-2026-12-26';
+const VERSION = 'v6-2026-12-28';
 const CACHE = 'presupuesto-' + VERSION;
 const SHELL = ['./', './index.html', './esposa.html', './manifest.webmanifest', './manifest-esposa.webmanifest',
                './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Si uno de estos falta al instalar, la instalación sigue; al abrir el app se vuelven a pedir a la red.
-const SCRIPTS = ['./sync-merge.js', './finanzas-plus.js'];
+const SCRIPTS = ['./sync-merge.js', './finanzas-plus.js', './radiografia.js'];
 // Solo la caché de esta app: en el mismo dominio viven otras apps con las suyas.
 const own = (req, opt) => caches.open(CACHE).then((c) => c.match(req, opt));
 

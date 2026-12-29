@@ -656,6 +656,8 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     </div>
   </div>
 
+  <button id="btnGoToRx" type="button"><b>Radiografía</b><span>Lo que tienen, lo que pagan y qué pueden bajar</span></button>
+
   <button id="inboxBanner" type="button" hidden style="width:100%;margin-bottom:16px;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:var(--card-bg);color:var(--gold);font:700 14px var(--body);cursor:pointer;"></button>
 
   <div class="toggle-pill-wrap" style="display:flex;background:var(--card-bg);border:1px solid var(--card-border);border-radius:22px;padding:4px;margin-bottom:16px;">
@@ -1073,6 +1075,16 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   </div>
 
   <div id="finanzasPlus"></div>
+
+</div>
+
+<div id="radiografiaView" style="display:none;">
+
+  <button id="btnBackFromRx" type="button" style="width:100%;margin-bottom:16px;font-family:var(--body);font-size:12.5px;font-weight:600;padding:11px;border:1px solid var(--line);border-radius:2px;background:var(--surface);color:var(--ink);cursor:pointer;">← Volver al inicio</button>
+
+  <h1 style="font-size:26px;margin:0 0 14px;">Radiografía</h1>
+
+  <div id="radiografia"></div>
 
 </div>
 
@@ -3246,16 +3258,19 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
   });
 
   // ---- Barra inferior: navegación entre páginas desde cualquier lugar ----
-  const NAV_VIEWS = ['dashboardView','ingresosView','gastosView','recurrentesView','checklistView','historialView','planView'];
+  const NAV_VIEWS = ['dashboardView','ingresosView','gastosView','recurrentesView','checklistView','historialView','planView','radiografiaView'];
   function navTo(id){
     NAV_VIEWS.forEach(v => { document.getElementById(v).style.display = (v === id) ? 'block' : 'none'; });
     if(id === 'checklistView') renderChecklist();
     if(id === 'historialView') renderHistorial();
     if(id === 'planView') renderPlus();
+    if(id === 'radiografiaView' && window.Radiografia) window.Radiografia.paint();
     window.scrollTo(0,0);
   }
   document.getElementById('btnGoToPlan').addEventListener('click', () => navTo('planView'));
   document.getElementById('btnBackFromPlan').addEventListener('click', () => navTo('dashboardView'));
+  document.getElementById('btnGoToRx').addEventListener('click', () => navTo('radiografiaView'));
+  document.getElementById('btnBackFromRx').addEventListener('click', () => navTo('dashboardView'));
 
   // Módulo aparte (finanzas-plus.js). Si no está, el app sigue igual.
   let plusBusy = false;
@@ -3430,7 +3445,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     }));
   }
   const _render = render;
-  render = function(){ _render(); renderTransfers(); renderPlus(); };
+  render = function(){ _render(); renderTransfers(); renderPlus(); try{ if(window.Radiografia) window.Radiografia.render(); }catch(e){ console.warn('radiografia', e); } };
 
   // ---- Comparación ----
   const dayDiff = (a, b) => (a && b) ? Math.abs((new Date(a+'T12:00:00') - new Date(b+'T12:00:00')) / 86400000) : 99;
@@ -3718,6 +3733,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     reader.onload = () => {
       let parsed;
       try{ parsed = JSON.parse(reader.result); }catch(err){ alert('Ese archivo no es JSON válido.'); fileInput.value=''; return; }
+      if(parsed && parsed.type === 'historial' && window.Radiografia){ fileInput.value=''; navTo('radiografiaView'); window.Radiografia.take(parsed); return; }
       const items = Array.isArray(parsed) ? parsed : (parsed && parsed.items) || [];
       const fixed = cleanFixed(parsed && parsed.fijos);
       if(!Array.isArray(items) || (!items.length && !fixed.length)){ alert('Ese archivo no tiene movimientos para conciliar.'); fileInput.value=''; return; }
@@ -3831,7 +3847,7 @@ button[type=submit][style*="background:var(--ledger)"],button[style*="background
     get data(){ return data; },
     save: () => scheduleSave(),
     render: () => render(),
-    fmt, escapeHtml, getOccurrenceDays, isActiveInMonth, titleCase, openConciliation
+    fmt, escapeHtml, getOccurrenceDays, isActiveInMonth, titleCase, openConciliation, navTo
   };
 })();
 </script>
@@ -3845,5 +3861,6 @@ window.getExpenseWeekday = function(dateValue){
 </script>
 <script src="./finanzas-plus.js"></script>
 <script>renderPlus();</script>
+<script src="./radiografia.js"></script>
 </body>
 </html>
